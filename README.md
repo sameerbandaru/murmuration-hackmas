@@ -4,8 +4,9 @@
 
 Murmuration is a personal research agent that runs on a [Fly Sprite](https://fly.io/sprites). Three investigators explore your sources in parallel, write atomic findings into [Pinecone](https://www.pinecone.io/), query one another’s work through hybrid search, and preserve their disagreements in a cited final field note.
 
-**Live demo:** [http://murmuration-cak42.sprites.app](http://murmuration-cak42.sprites.app)  
-**Public service URL:** [https://http--murmuration--default--panja.sprites.app](https://http--murmuration--default--panja.sprites.app)
+**Live demo:** [https://murmuration-cak42.sprites.app](https://murmuration-cak42.sprites.app)  
+**Public service URL:** [https://http--murmuration--default--panja.sprites.app](https://http--murmuration--default--panja.sprites.app)  
+**Source:** [github.com/sameerbandaru/murmuration-hackmas](https://github.com/sameerbandaru/murmuration-hackmas)
 
 Built for [Fly.io Hackmas](https://fly.io/hackmas/), December 2026.
 

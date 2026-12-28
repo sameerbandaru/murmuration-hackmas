@@ -170,14 +170,18 @@ async function crossExamine(
 ): Promise<Trace[]> {
   const profile = AGENTS[agent];
   let hits: MemoryHit[] = [];
-  try {
-    hits = await memory.search({
-      query: `${run.question}\nFocus: ${profile.role}`,
-      topK: 10,
-      runId: run.id,
-    });
-  } catch {
-    // Fall through to the in-memory traces if indexing is still catching up.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      hits = await memory.search({
+        query: `${run.question}\nFocus: ${profile.role}`,
+        topK: 10,
+        runId: run.id,
+      });
+      if (hits.length >= 2) break;
+    } catch {
+      // Fall through to the in-memory traces if indexing is still catching up.
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1200));
   }
   let candidates = hits.map((hit) => hitToTrace(hit, run.id));
   if (candidates.length < 2) candidates = fallback;
