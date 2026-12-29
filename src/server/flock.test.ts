@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Source } from '../shared/types.js';
-import { buildIdentification, findSource, validSourceIds } from './flock.js';
+import { answerSchema, buildIdentification, findSource, validSourceIds } from './flock.js';
 
 const sources: Source[] = [
   {
@@ -59,5 +59,33 @@ describe('bird identification helpers', () => {
       image: '/birds/img/cedar_waxwing.jpg',
       reason: 'Also has a crest.',
     });
+  });
+});
+
+describe('field note schema', () => {
+  it('fills optional lists and coerces confidence when the model omits them', () => {
+    const parsed = answerSchema.parse({
+      commonName: 'Northern cardinal',
+      scientificName: 'Cardinalis cardinalis',
+      confidence: '0.88',
+      summary: 'A bright red crested bird with a black mask.',
+      points: [{ text: 'Black mask and crest point to the cardinal.', citationIds: ['species_northern_cardinal'] }],
+    });
+    expect(parsed.confidence).toBe(0.88);
+    expect(parsed.alternatives).toEqual([]);
+    expect(parsed.disagreements).toEqual([]);
+  });
+
+  it('keeps alternatives and disagreements when the model returns them', () => {
+    const parsed = answerSchema.parse({
+      commonName: 'Northern cardinal',
+      confidence: 0.8,
+      summary: 'A bright red crested bird with a black mask.',
+      points: [{ text: 'Black mask and crest point to the cardinal.', citationIds: [] }],
+      alternatives: [{ commonName: 'Cedar waxwing', reason: 'Also has a crest.' }],
+      disagreements: [{ text: 'Song alone is weak evidence.', traceIds: ['tr_1'] }],
+    });
+    expect(parsed.alternatives[0].commonName).toBe('Cedar waxwing');
+    expect(parsed.disagreements[0].traceIds).toEqual(['tr_1']);
   });
 });

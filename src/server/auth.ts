@@ -51,7 +51,7 @@ function sign(value: string): string {
   return createHmac('sha256', secret()).update(value).digest('base64url');
 }
 
-function serializeSession(user: SessionUser): string {
+export function serializeSession(user: SessionUser): string {
   const payload: SessionPayload = {
     id: user.id,
     email: user.email,
@@ -64,7 +64,7 @@ function serializeSession(user: SessionUser): string {
   return `${encoded}.${sign(encoded)}`;
 }
 
-function parseSession(token: string | undefined): SessionUser | null {
+export function parseSession(token: string | undefined): SessionUser | null {
   if (!token || !token.includes('.')) return null;
   const [encoded, signature] = token.split('.');
   const expected = sign(encoded);

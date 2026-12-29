@@ -84,4 +84,12 @@ describe('Box archive helpers', () => {
     expect(note).toContain('https://en.wikipedia.org/wiki/Northern_cardinal');
     expect(note).toContain('Crest and mask point to cardinal');
   });
+
+  it('records the signed-in observer in the field note', () => {
+    const note = fieldNoteMarkdown({
+      ...run,
+      observer: { id: 'user_123', email: 'birder@example.com', name: 'Sameer' },
+    }, answer);
+    expect(note).toContain('- **Observer:** Sameer (birder@example.com)');
+  });
 });
