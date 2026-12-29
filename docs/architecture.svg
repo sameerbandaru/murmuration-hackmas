@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font-size: 15px; font-weight: 700; fill: #0f172a; }
+      .sub { font-size: 12px; fill: #475569; }
+      .small { font-size: 11px; fill: #475569; }
+      .box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.5; rx: 12; }
+      .sprite { fill: #f0fdf4; stroke: #86efac; stroke-width: 2; rx: 16; }
+      .module { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.2; rx: 10; }
+      .conn { fill: #eff6ff; stroke: #93c5fd; stroke-width: 1.5; rx: 12; }
+      .line { stroke: #475569; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .label { font-size: 11px; fill: #334155; }
+    </style>
+  </defs>
+
+  <rect width="1100" height="720" fill="#ffffff"/>
+
+  <text x="40" y="42" class="title" font-size="22">Murmuration on Fly Sprites</text>
+  <text x="40" y="64" class="sub">Backyard birding flock with a Pinecone multimodal field guide, shared memory, Deepgram voice, and a verified Box journal</text>
+
+  <!-- Browser -->
+  <rect x="40" y="96" width="230" height="150" class="box"/>
+  <text x="58" y="124" class="title">Browser</text>
+  <text x="58" y="148" class="small">React app and boids canvas</text>
+  <text x="58" y="168" class="small">Description, recording, photo, voice note</text>
+  <text x="58" y="188" class="small">Species card, field log, Pinecone ranks</text>
+  <text x="58" y="208" class="small">Box journal tab and Proof tab</text>
+  <text x="58" y="228" class="small">Ugly sweater theme toggle</text>
+
+  <!-- Sprite container -->
+  <rect x="320" y="96" width="420" height="520" class="sprite"/>
+  <text x="342" y="126" class="title">Fly Sprite: murmuration</text>
+  <text x="342" y="146" class="small">Hono server, port 8080, durable disk, no raw provider keys</text>
+
+  <rect x="342" y="164" width="376" height="72" class="module"/>
+  <text x="358" y="188" class="title" font-size="13">BirdGuide retrieval</text>
+  <text x="358" y="206" class="small">Fuses BM25, hosted llama embeddings, Gemini text, audio, and photo vectors</text>
+  <text x="358" y="222" class="small">RRF fusion, bge rerank, retrieval consensus check</text>
+
+  <rect x="342" y="250" width="376" height="112" class="module"/>
+  <text x="358" y="274" class="title" font-size="13">Flock: Scout, Skeptic, Weaver</text>
+  <text x="358" y="292" class="small">Three agents investigate candidates in parallel</text>
+  <text x="358" y="310" class="small">Write traces to Pinecone memory and cross-examine each other</text>
+  <text x="358" y="328" class="small">Recall past yard traces and earlier Box field notes</text>
+  <text x="358" y="346" class="small">Preserve disagreement in the final cited field note</text>
+
+  <rect x="342" y="376" width="180" height="96" class="module"/>
+  <text x="356" y="400" class="title" font-size="13">Voice and briefing</text>
+  <text x="356" y="418" class="small">Deepgram Nova STT</text>
+  <text x="356" y="436" class="small">Deepgram Aura TTS</text>
+  <text x="356" y="454" class="small">Spoken yard briefing</text>
+
+  <rect x="538" y="376" width="180" height="96" class="module"/>
+  <text x="552" y="400" class="title" font-size="13">Box journal</text>
+  <text x="552" y="418" class="small">Archive note, photo, audio</text>
+  <text x="552" y="436" class="small">Download and SHA-256 verify</text>
+  <text x="552" y="454" class="small">Read past notes as context</text>
+
+  <rect x="342" y="488" width="376" height="108" class="module"/>
+  <text x="358" y="512" class="title" font-size="13">Corpus and runtime proof</text>
+  <text x="358" y="530" class="small">50 species, 50 field-guide texts, 93 recordings, 49 photos</text>
+  <text x="358" y="548" class="small">/api/proof reports active connectors and zero raw keys in env</text>
+  <text x="358" y="566" class="small">scripts/verify_live.mjs checks retrieval, voice, Box, and a demo flight</text>
+  <text x="358" y="584" class="small">Persistent run history on the Sprite disk</text>
+
+  <!-- Connectors column -->
+  <rect x="800" y="96" width="260" height="106" class="conn"/>
+  <text x="818" y="122" class="title" font-size="13">Pinecone connector</text>
+  <text x="818" y="142" class="small">murmuration-birds: hosted hybrid</text>
+  <text x="818" y="160" class="small">murmuration-field: Gemini vectors</text>
+  <text x="818" y="178" class="small">murmuration: flock memory and yard</text>
+
+  <rect x="800" y="216" width="260" height="76" class="conn"/>
+  <text x="818" y="242" class="title" font-size="13">Gemini Embedding 2 connector</text>
+  <text x="818" y="262" class="small">Custom API connector</text>
+  <text x="818" y="278" class="small">768-d text, audio, and photo vectors</text>
+
+  <rect x="800" y="306" width="260" height="76" class="conn"/>
+  <text x="818" y="332" class="title" font-size="13">Deepgram connector</text>
+  <text x="818" y="352" class="small">Nova-3 transcription</text>
+  <text x="818" y="368" class="small">Aura-2 speech synthesis</text>
+
+  <rect x="800" y="396" width="260" height="76" class="conn"/>
+  <text x="818" y="422" class="title" font-size="13">Box connector</text>
+  <text x="818" y="442" class="small">Murmuration Yard Journal folder</text>
+  <text x="818" y="458" class="small">Upload, download, hash verification</text>
+
+  <rect x="800" y="486" width="260" height="76" class="conn"/>
+  <text x="818" y="512" class="title" font-size="13">OpenGateway connector</text>
+  <text x="818" y="532" class="small">Custom API connector</text>
+  <text x="818" y="548" class="small">DeepSeek v4.1 Flash, Ergo fallback</text>
+
+  <!-- Arrows -->
+  <path d="M270 170 L318 170" class="line"/>
+  <path d="M740 200 L798 150" class="line"/>
+  <path d="M740 310 L798 254" class="line"/>
+  <path d="M740 420 L798 344" class="line"/>
+  <path d="M720 430 L798 430" class="line"/>
+  <path d="M740 520 L798 524" class="line"/>
+
+  <text x="40" y="676" class="small">All provider calls pass through the Sprite connector gateway. Keys stay outside the Sprite.</text>
+</svg>

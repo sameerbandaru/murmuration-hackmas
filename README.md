@@ -9,6 +9,8 @@ Murmuration is a personal backyard-birding agent that runs on a [Fly Sprite](htt
 
 Built for [Fly.io Hackmas](https://fly.io/hackmas/), December 2026.
 
+![Murmuration landing page](docs/screenshot-landing.png)
+
 ## Why this is not another RAG demo
 
 Pinecone is both the **field guide** and the **flock's shared memory**—and the retrieval is inspectable.
@@ -17,7 +19,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
   - `murmuration-birds` — hosted hybrid search: BM25 full-text + Pinecone-hosted `llama-text-embed-v2` embeddings, fused with RRF.
   - `murmuration-field` — `dense_vector` field holding **Gemini Embedding 2** multimodal vectors for 50 species descriptions, **93 real bird recordings**, and **49 reference photos** (text, audio, and image in one semantic space).
   - The app fuses both with RRF and reranks species with Pinecone's hosted `bge-reranker-v2-m3`.
-- **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements. Scout and Weaver run on DeepSeek v4.1 Flash while the Skeptic runs on Amazon Ergo 1.0 through the same OpenGateway connector, so the challenge comes from an independent model.
+- **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements. All agents use DeepSeek v4.1 Flash through the OpenGateway connector, with Amazon Ergo 1.0 available as a fallback model on the same connector.
 - **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory, and earlier Box field notes are read back into the flock's context.
 - **Spoken yard briefing:** one click combines recent Box field notes with Pinecone memories and reads a short update aloud through Deepgram.
 - **Ugly sweater mode:** the top bar toggle dresses the app in a knitted red, green, and gold theme for the holiday award.
@@ -42,7 +44,7 @@ Browser (React + canvas boids + audio/voice input)
         ▼
 Fly Sprite · Hono server · persistent run history
         │
-        ├── Sprites connector → OpenGateway (DeepSeek v4.1 Flash + Amazon Ergo 1.0) — structured agent calls
+        ├── Sprites connector → OpenGateway (DeepSeek v4.1 Flash, Amazon Ergo 1.0 fallback) — structured agent calls
         ├── Sprites connector → Deepgram — voice notes (Nova STT) + spoken field note (Aura TTS)
         ├── Sprites connector → Box — archives field note + photo + recording
         ├── Sprites connector → Gemini Embedding 2 — 768-d text + audio vectors
@@ -53,6 +55,15 @@ Fly Sprite · Hono server · persistent run history
                     ├── murmuration          flock trace memory + yard sightings
                     └── /rerank             bge-reranker-v2-m3
 ```
+
+![Murmuration architecture](docs/architecture.svg)
+
+## Verification
+
+- **Unit tests:** `npm test` runs 16 tests across 5 files covering Pinecone connector transport, Box file classification and field note content, source matching and identification helpers, model JSON extraction, and corpus integrity.
+- **Live checks:** `node scripts/verify_live.mjs --with-flight` checks health, zero raw keys, all five connectors, retrieval accuracy, Deepgram voice roundtrip, Box journal, yard briefing, and one end-to-end demo flight.
+- **Latest results:** see [docs/VERIFICATION.md](docs/VERIFICATION.md) and [docs/verification.json](docs/verification.json). At the last run, 21 of 21 checks passed: text retrieval 7/8 top-1 and 8/8 top-3, audio, photo, and multimodal queries returned Northern cardinal first, Deepgram roundtrip matched exactly, and the demo flight archived three files with verified SHA-256 hashes.
+- **Runtime proof:** the **Proof** tab and `GET /api/proof` show active connectors, zero raw provider keys in the Sprite environment, index names, corpus counts, and retrieval signals.
 
 ## Bird corpus
 

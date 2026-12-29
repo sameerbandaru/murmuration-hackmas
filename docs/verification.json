@@ -1,0 +1,279 @@
+{
+  "generatedAt": "2026-12-29T10:38:38.829Z",
+  "baseUrl": "https://murmuration-cak42.sprites.app",
+  "checks": [
+    {
+      "name": "health endpoint",
+      "passed": true,
+      "detail": "pinecone=connector, model=deepseek/deepseek-v4.1-flash-eco"
+    },
+    {
+      "name": "Pinecone connector active",
+      "passed": true,
+      "detail": "connector"
+    },
+    {
+      "name": "Gemini embeddings configured",
+      "passed": true,
+      "detail": "corpusSpecies=50"
+    },
+    {
+      "name": "Deepgram configured",
+      "passed": true,
+      "detail": "voice in/out"
+    },
+    {
+      "name": "Box configured",
+      "passed": true,
+      "detail": "archive + journal"
+    },
+    {
+      "name": "proof endpoint",
+      "passed": true,
+      "detail": "generatedAt=2026-12-29T10:38:42.249Z"
+    },
+    {
+      "name": "zero raw provider keys in Sprite env",
+      "passed": true,
+      "detail": "rawKeysInEnv=[]"
+    },
+    {
+      "name": "all five connectors on",
+      "passed": true,
+      "detail": "{\"pinecone\":true,\"deepgram\":true,\"box\":true,\"openGateway\":true,\"geminiEmbeddings\":true}"
+    },
+    {
+      "name": "corpus loaded",
+      "passed": true,
+      "detail": "species=50, audio=93, photos=49"
+    },
+    {
+      "name": "text retrieval top-1 accuracy",
+      "passed": true,
+      "detail": "7/8"
+    },
+    {
+      "name": "text retrieval top-3 accuracy",
+      "passed": true,
+      "detail": "8/8"
+    },
+    {
+      "name": "audio retrieval top-3",
+      "passed": true,
+      "detail": "Northern cardinal, American redstart, Indigo bunting"
+    },
+    {
+      "name": "photo retrieval top-1",
+      "passed": true,
+      "detail": "Northern cardinal, Scarlet tanager, Red-bellied woodpecker"
+    },
+    {
+      "name": "multimodal retrieval top-1",
+      "passed": true,
+      "detail": "{\"semantic\":3,\"lexical\":2,\"gemini\":1,\"audio\":1,\"image\":1,\"rerank\":1}"
+    },
+    {
+      "name": "Deepgram speech synthesis",
+      "passed": true,
+      "detail": "status=200, bytes=24768"
+    },
+    {
+      "name": "Deepgram voice roundtrip",
+      "passed": true,
+      "detail": "heard=\"I saw a bright red bird with a pointed crest and a black mask.\""
+    },
+    {
+      "name": "Box journal lists archived files",
+      "passed": true,
+      "detail": "entries=24, folder=Murmuration Yard Journal"
+    },
+    {
+      "name": "yard briefing uses Box and Pinecone",
+      "passed": true,
+      "detail": "boxNotes=4, memories=6, audioBytes=194976"
+    },
+    {
+      "name": "demo flight completes",
+      "passed": true,
+      "detail": "79s, species=Northern cardinal, confidence=0.9"
+    },
+    {
+      "name": "demo flight identifies Northern cardinal",
+      "passed": true,
+      "detail": "Northern cardinal"
+    },
+    {
+      "name": "demo flight archives verified Box files",
+      "passed": true,
+      "detail": "files=3, sha256=766f0750a2012347"
+    }
+  ],
+  "retrieval": [
+    {
+      "kind": "text",
+      "expected": "Northern cardinal",
+      "top1": true,
+      "top3": true,
+      "ms": 1561,
+      "ranked": [
+        "Northern cardinal",
+        "Scarlet tanager",
+        "Cedar waxwing"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Black-capped chickadee",
+      "top1": true,
+      "top3": true,
+      "ms": 1378,
+      "ranked": [
+        "Black-capped chickadee",
+        "Eastern phoebe",
+        "Tufted titmouse"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Blue jay",
+      "top1": true,
+      "top3": true,
+      "ms": 1261,
+      "ranked": [
+        "Blue jay",
+        "Great blue heron",
+        "Eastern bluebird"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Chipping sparrow",
+      "top1": true,
+      "top3": true,
+      "ms": 1216,
+      "ranked": [
+        "Chipping sparrow",
+        "Eastern phoebe",
+        "White-throated sparrow"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "American goldfinch",
+      "top1": true,
+      "top3": true,
+      "ms": 1200,
+      "ranked": [
+        "American goldfinch",
+        "American redstart",
+        "Scarlet tanager"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Baltimore oriole",
+      "top1": false,
+      "top3": true,
+      "ms": 1250,
+      "ranked": [
+        "Cedar waxwing",
+        "Baltimore oriole",
+        "Scarlet tanager"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Mourning dove",
+      "top1": true,
+      "top3": true,
+      "ms": 1191,
+      "ranked": [
+        "Mourning dove",
+        "Eastern phoebe",
+        "Eastern bluebird"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Red-tailed hawk",
+      "top1": true,
+      "top3": true,
+      "ms": 1252,
+      "ranked": [
+        "Red-tailed hawk",
+        "Cooper's hawk",
+        "Cedar waxwing"
+      ]
+    },
+    {
+      "kind": "audio",
+      "expected": "Northern cardinal",
+      "top1": true,
+      "top3": true,
+      "ms": 1780,
+      "ranked": [
+        "Northern cardinal",
+        "American redstart",
+        "Indigo bunting"
+      ]
+    },
+    {
+      "kind": "photo",
+      "expected": "Northern cardinal",
+      "top1": true,
+      "top3": true,
+      "ms": 1592,
+      "ranked": [
+        "Northern cardinal",
+        "Scarlet tanager",
+        "Red-bellied woodpecker"
+      ]
+    },
+    {
+      "kind": "multimodal",
+      "expected": "Northern cardinal",
+      "top1": true,
+      "top3": true,
+      "ms": 3211,
+      "ranked": [
+        "Northern cardinal",
+        "Scarlet tanager",
+        "Cedar waxwing"
+      ],
+      "ranks": {
+        "semantic": 3,
+        "lexical": 2,
+        "gemini": 1,
+        "audio": 1,
+        "image": 1,
+        "rerank": 1
+      }
+    }
+  ],
+  "flight": {
+    "id": "run_EwtM44sPPG",
+    "status": "done",
+    "seconds": 79,
+    "species": "Northern cardinal",
+    "confidence": 0.9,
+    "traces": 21,
+    "citations": 6,
+    "alternatives": 5,
+    "disagreements": 3,
+    "boxVerified": true,
+    "boxFiles": 3,
+    "boxNoteSha256": "766f0750a20123471d2fa3ef7226e99cb9bd5609675ea01368fe7bca95b919a2",
+    "stats": {
+      "pineconeReads": 38,
+      "pineconeWrites": 32,
+      "recalledMemories": 5,
+      "agents": 3,
+      "birdCandidates": 6
+    }
+  },
+  "summary": {
+    "passed": 21,
+    "failed": 0,
+    "total": 21
+  }
+}
