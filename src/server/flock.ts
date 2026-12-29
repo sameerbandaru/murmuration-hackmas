@@ -3,12 +3,15 @@ import { z } from 'zod';
 import type {
   AgentId,
   Answer,
+  Citation,
+  Identification,
   MemoryHit,
   Run,
   Source,
   Trace,
 } from '../shared/types.js';
 import { AGENTS } from '../shared/types.js';
+import type { BirdGuide } from './birds.js';
 import { generateJSON, jsonOnly } from './llm.js';
 import type { PineconeMemory } from './pinecone.js';
 import { publish, touch } from './runStore.js';
@@ -39,26 +42,47 @@ const responseSchema = z.object({
 });
 
 const answerSchema = z.object({
-  summary: z.string().min(40).max(1800),
+  commonName: z.string().min(2).max(160),
+  scientificName: z.string().max(200).default(''),
+  confidence: z.number().min(0).max(1).default(0.65),
+  summary: z.string().min(20).max(2400),
   points: z.array(z.object({
-    text: z.string().min(15).max(700),
+    text: z.string().min(8).max(800),
     citationIds: z.array(z.string()).default([]),
-  })).min(2).max(5),
+  })).min(1).max(6),
+  alternatives: z.array(z.object({
+    commonName: z.string().min(2).max(160),
+    reason: z.string().min(4).max(500),
+  })).max(5).default([]),
   disagreements: z.array(z.object({
-    text: z.string().min(10).max(600),
+    text: z.string().min(4).max(650),
     traceIds: z.array(z.string()).default([]),
-  })).max(3).default([]),
-  confidence: z.number().min(0).max(1),
-  memoryNote: z.string().max(400).optional(),
+  })).max(5).default([]),
+  memoryNote: z.string().max(500).optional(),
 });
 
 const now = () => new Date().toISOString();
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
+function fmtRank(value: number | null | undefined): string {
+  return value ? String(value) : '—';
+}
+
 function sourceDigest(sources: Source[]): string {
-  return sources.map((source) =>
-    `[${source.id}] ${source.title}${source.url ? ` (${source.url})` : ''}\n${source.text.slice(0, 2400)}`
-  ).join('\n\n---\n\n');
+  return sources.map((source) => {
+    const r = source.ranks || {};
+    const rankText = [
+      r.rerank ? `rerank #${fmtRank(r.rerank)}` : '',
+      r.semantic ? `hosted-semantic #${r.semantic}` : '',
+      r.lexical ? `bm25 #${r.lexical}` : '',
+      r.gemini ? `gemini-text #${r.gemini}` : '',
+      r.audio ? `audio-vector #${r.audio}` : '',
+    ].filter(Boolean).join(', ');
+    const audio = source.audio?.length
+      ? `\nField recordings: ${source.audio.map((a) => `${a.title || a.url} (${a.credit || 'unknown recordist'}, ${a.license || 'see source'})`).join('; ')}`
+      : '';
+    return `[${source.id}] ${source.title}${source.url ? ` (${source.url})` : ''}${rankText ? ` — retrieval: ${rankText}` : ''}${audio}\n${source.text.slice(0, 1500)}`;
+  }).join('\n\n---\n\n');
 }
 
 function traceDigest(traces: Trace[]): string {
@@ -118,7 +142,7 @@ async function recallPriorMemory(run: Run, memory: PineconeMemory): Promise<Trac
   try {
     hits = await memory.search({ query: run.question, topK: 8, excludeRunId: run.id });
   } catch {
-    hits = await memory.search({ query: run.question, topK: 8 });
+    try { hits = await memory.search({ query: run.question, topK: 8 }); } catch { hits = []; }
   }
   const prior = hits
     .filter((hit) => hit.fields.run_id !== run.id)
@@ -130,20 +154,29 @@ async function recallPriorMemory(run: Run, memory: PineconeMemory): Promise<Trac
 
 async function investigate(run: Run, agent: AgentId, sources: Source[], prior: Trace[]): Promise<Trace[]> {
   const profile = AGENTS[agent];
-  const prompt = jsonOnly(`You are ${profile.name}, one investigator in a flock of personal research agents.
+  const lens: Record<AgentId, string> = {
+    scout: 'Focus on field marks and vocalizations: colors, crest, bill shape, tail, size, song and call. Name the single strongest candidate and the exact marks that support it. Cite the source IDs that carry those marks.',
+    skeptic: 'Hunt for confusion species and weak reasoning. Argue why the leading candidate might be wrong, which lookalike fits better, and what evidence would settle the identification. Challenge unsupported leaps; do not agree just to agree.',
+    weaver: 'Connect habitat, range, season, behavior, and any earlier memories from this yard. Explain how context changes the ranking and whether a prior sighting makes one candidate more plausible.',
+  };
+
+  const prompt = jsonOnly(`You are ${profile.name}, one investigator in a flock of backyard-birding agents.
 Your specialty: ${profile.role}
 
-Question: ${run.question}
+A person described a bird they saw or heard in their yard${run.audioUrl ? ' and attached a short recording of its sound' : ''}.
+Their field note: "${run.question}"
 
-Sources you may cite:
+Pinecone retrieved these candidate species from a curated North American bird field guide using BM25 full-text, hosted llama embeddings, Gemini multimodal embeddings, and bge reranking. The candidates are ordered by the retrieval pipeline — but the ordering is evidence, not a verdict.
 ${sourceDigest(sources)}
 
-Relevant memories from earlier flights:
+Relevant memories from earlier flights in this yard:
 ${prior.length ? traceDigest(prior) : 'No earlier memories yet.'}
 
-Produce exactly 3 atomic findings. Each finding must be specific, useful, and grounded in the supplied sources or clearly labelled as an inference. Do not repeat generic definitions. Look for non-obvious connections and implications.
+Your lens: ${lens[agent]}
+
+Produce exactly 3 atomic findings. Each finding must be specific, grounded in the supplied candidate evidence or clearly labelled as an inference. Do not invent species outside the candidate list. Cite source IDs in sourceIds.
 Return JSON in this shape:
-{"findings":[{"title":"short title","text":"one or two precise sentences","kind":"evidence|inference","confidence":0.0,"sourceIds":["source id"],"tags":["short tag"]}]}`);
+{"findings":[{"title":"short title","text":"one or two precise sentences","kind":"evidence|inference","confidence":0.0,"sourceIds":["species_..."],"tags":["short tag"]}]}`);
 
   const result = await generateJSON(prompt, findingsSchema);
   return result.findings.map((finding) => ({
@@ -188,19 +221,19 @@ async function crossExamine(
   const other = candidates.filter((trace) => trace.agent !== agent).slice(0, 8);
   if (!other.length) return [];
 
-  const prompt = jsonOnly(`You are ${profile.name}, cross-examining the flock's shared Pinecone memory.
+  const prompt = jsonOnly(`You are ${profile.name}, cross-examining the flock's shared Pinecone memory during a bird identification.
 Your specialty: ${profile.role}
-Question: ${run.question}
+The person's field note: "${run.question}"
 
-These traces were retrieved with hybrid semantic + full-text search:
+These traces were retrieved from Pinecone with hybrid semantic + full-text search:
 ${traceDigest(other)}
 
-Sources available for citation:
-${sourceDigest(sources)}
+Candidate species still on the table:
+${sources.map((source) => `[${source.id}] ${source.title}`).join('\n')}
 
-Respond to 1 or 2 traces from OTHER agents. Challenge an unsupported leap, add a crucial counterexample, or connect two findings. Do not merely agree. Reference the exact parentId. Preserve useful disagreement.
+Respond to 1 or 2 traces from OTHER agents. Challenge an unsupported identification leap, add a confusion-species counterexample, or connect two findings. Do not merely agree. Reference the exact parentId. Preserve useful disagreement.
 Return JSON:
-{"responses":[{"parentId":"trace id","title":"short title","text":"precise response","kind":"challenge|evidence|inference","confidence":0.0,"sourceIds":["source id"],"tags":["short tag"]}]}`);
+{"responses":[{"parentId":"trace id","title":"short title","text":"precise response","kind":"challenge|evidence|inference","confidence":0.0,"sourceIds":["species_..."],"tags":["short tag"]}]}`);
 
   const result = await generateJSON(prompt, responseSchema);
   const validParents = new Set(other.map((trace) => trace.id));
@@ -221,6 +254,56 @@ Return JSON:
     }));
 }
 
+function findSource(commonName: string, scientificName: string, sources: Source[]): Source | undefined {
+  const cn = commonName.trim().toLowerCase();
+  const sn = scientificName.trim().toLowerCase();
+  return sources.find((source) => {
+    const titleName = source.title.split(' (')[0].trim().toLowerCase();
+    return titleName === cn || (sn && (source.scientificName || '').toLowerCase() === sn);
+  }) || sources.find((source) => {
+    const titleName = source.title.split(' (')[0].trim().toLowerCase();
+    return cn.length > 3 && (titleName.includes(cn) || cn.includes(titleName));
+  });
+}
+
+function toCitation(source: Source): Citation {
+  return {
+    id: source.id,
+    title: source.title,
+    url: source.url,
+    quote: source.text.slice(0, 240),
+    image: source.image,
+    scientificName: source.scientificName,
+    audio: source.audio,
+  };
+}
+
+function buildIdentification(
+  chosen: Source,
+  alternatives: Array<{ commonName: string; reason: string }>,
+  confidence: number,
+  sources: Source[],
+): Identification {
+  const alt = alternatives.map((item) => {
+    const match = findSource(item.commonName, '', sources);
+    return {
+      commonName: match ? match.title.split(' (')[0] : item.commonName,
+      scientificName: match?.scientificName,
+      reason: item.reason,
+      image: match?.image,
+    };
+  });
+  return {
+    commonName: chosen.title.split(' (')[0],
+    scientificName: chosen.scientificName || (chosen.title.match(/\(([^)]+)\)/)?.[1] || ''),
+    image: chosen.image,
+    wikipediaUrl: chosen.url,
+    audio: chosen.audio,
+    confidence,
+    alternatives: alt,
+  };
+}
+
 async function synthesize(
   run: Run,
   sources: Source[],
@@ -238,42 +321,36 @@ async function synthesize(
     ranked = [...traces].sort((a, b) => b.confidence - a.confidence).slice(0, 10);
   }
 
-  const prompt = jsonOnly(`You are the editor of a flock of research agents. Turn their traces into one personal, useful answer.
-Question: ${run.question}
+  const prompt = jsonOnly(`You are the editor of a flock of backyard-birding agents. Turn their traces into one useful field note that identifies the bird the person saw or heard.
+The person's field note: "${run.question}"
 
-Sources:
-${sourceDigest(sources)}
+Candidate species retrieved from Pinecone (use ONLY these species; do not invent others):
+${sources.map((source) => `[${source.id}] ${source.title}${source.ranks?.rerank ? ` (rerank #${source.ranks.rerank})` : ''}`).join('\n')}
 
 Most relevant flock traces (reranked):
 ${traceDigest(ranked)}
 
-Earlier memories recalled for this question:
+Earlier memories recalled for this flight:
 ${prior.length ? traceDigest(prior) : 'None.'}
 
-Write a direct answer, not a description of your process. Preserve real disagreement instead of forcing consensus. Do not invent facts or citations. Cite source IDs in points. Mention earlier memory only if it genuinely changes or reinforces the answer.
+Pick the most likely candidate species and explain the identification. Preserve real disagreement instead of forcing consensus. Do not invent facts or citations. Cite source IDs in citationIds. Mention earlier memory only if it genuinely changes or reinforces the identification.
 Return JSON:
-{"summary":"2-4 sentence answer","points":[{"text":"key insight","citationIds":["source id"]}],"disagreements":[{"text":"unresolved tension","traceIds":["trace id"]}],"confidence":0.0,"memoryNote":"optional note about what earlier flights contributed"}`);
+{"commonName":"candidate common name exactly as listed","scientificName":"scientific name","confidence":0.0,"summary":"2-4 sentence identification","points":[{"text":"key field mark or reasoning","citationIds":["species_..."]}],"alternatives":[{"commonName":"another candidate","reason":"why it is less likely or still possible"}],"disagreements":[{"text":"unresolved tension","traceIds":["tr_..."]}],"memoryNote":"optional note about what earlier flights contributed"}`);
 
   const result = await generateJSON(prompt, answerSchema);
+  const chosen = findSource(result.commonName, result.scientificName, sources) || sources[0];
   const citedSourceIds = new Set<string>();
   for (const point of result.points) {
     for (const id of validSourceIds(point.citationIds, sources)) citedSourceIds.add(id);
   }
-  if (!citedSourceIds.size) {
-    for (const trace of ranked.slice(0, 5)) {
-      for (const id of trace.sourceIds) citedSourceIds.add(id);
-    }
+  citedSourceIds.add(chosen.id);
+  if (citedSourceIds.size < 2) {
+    for (const source of sources.slice(0, 3)) citedSourceIds.add(source.id);
   }
-  const citations = sources
-    .filter((source) => citedSourceIds.has(source.id))
-    .map((source) => ({
-      id: source.id,
-      title: source.title,
-      url: source.url,
-      quote: source.text.slice(0, 220),
-    }));
+  const citations = sources.filter((source) => citedSourceIds.has(source.id)).map(toCitation);
 
   const validTraceIds = new Set(traces.map((trace) => trace.id));
+  const confidence = clamp(result.confidence);
   return {
     summary: result.summary,
     points: result.points.map((point) => ({
@@ -284,59 +361,91 @@ Return JSON:
       text: item.text,
       traceIds: item.traceIds.filter((id) => validTraceIds.has(id)),
     })),
-    confidence: clamp(result.confidence),
+    confidence,
     citations,
-    memoryNote: result.memoryNote || (prior.length ? `Recalled ${prior.length} relevant traces from earlier flights.` : undefined),
+    memoryNote: result.memoryNote || (prior.length ? `Recalled ${prior.length} relevant traces from earlier flights in this yard.` : undefined),
+    identification: buildIdentification(chosen, result.alternatives, confidence, sources),
   };
 }
 
 function fallbackAnswer(run: Run, sources: Source[], traces: Trace[], prior: Trace[]): Answer {
+  const chosen = sources[0];
   const ranked = [...traces].sort((a, b) => b.confidence - a.confidence);
   const top = ranked.slice(0, 3);
-  const citedIds = [...new Set(top.flatMap((trace) => trace.sourceIds))];
-  const citations = sources
-    .filter((source) => citedIds.includes(source.id))
-    .map((source) => ({
-      id: source.id,
-      title: source.title,
-      url: source.url,
-      quote: source.text.slice(0, 220),
-    }));
+  const citedIds = [...new Set([chosen.id, ...top.flatMap((trace) => trace.sourceIds)])];
+  const citations = sources.filter((source) => citedIds.includes(source.id)).map(toCitation);
+  const confidence = Math.max(0.3, (top.reduce((sum, trace) => sum + trace.confidence, 0) / Math.max(1, top.length)) - 0.15);
   return {
-    summary: top.map((trace) => trace.text).join(' ').slice(0, 1200) || 'The flock gathered evidence but could not compose a full synthesis.',
+    summary: `The most likely match is ${chosen.title}. ${top.map((trace) => trace.text).join(' ')}`.slice(0, 1200),
     points: top.map((trace) => ({ text: trace.text, citationIds: trace.sourceIds })),
     disagreements: traces
       .filter((trace) => trace.kind === 'challenge')
       .slice(0, 2)
       .map((trace) => ({ text: trace.text, traceIds: [trace.id, ...trace.parentIds] })),
-    confidence: Math.max(0.3, (top.reduce((sum, trace) => sum + trace.confidence, 0) / Math.max(1, top.length)) - 0.15),
+    confidence,
     citations,
     memoryNote: prior.length
       ? `The model was busy, so this note was assembled directly from the strongest traces. ${prior.length} earlier memories were also recalled.`
       : 'The model was busy, so this note was assembled directly from the strongest traces.',
+    identification: buildIdentification(
+      chosen,
+      sources.slice(1, 4).map((source) => ({
+        commonName: source.title.split(' (')[0],
+        reason: 'Also surfaced by Pinecone retrieval; the flock could not fully rule it out.',
+      })),
+      confidence,
+      sources,
+    ),
   };
 }
 
-export async function runFlock(run: Run, memory: PineconeMemory): Promise<void> {
+export async function runFlock(
+  run: Run,
+  memory: PineconeMemory,
+  guide: BirdGuide,
+  options: { audioBase64?: string; audioMime?: string } = {},
+): Promise<void> {
   try {
     if (!memory.configured) {
       throw new Error('Pinecone is not connected. Add the Pinecone connector to this Sprite, then try again.');
     }
 
-    status(run, 'gathering', 'The flock is reading your sources.');
-    await memory.ensureIndex();
+    status(run, 'gathering', 'The flock is reading your field note and searching the Pinecone field guide.');
+    const search = await guide.search({
+      text: run.question,
+      audioBase64: options.audioBase64,
+      audioMime: options.audioMime,
+      topK: 6,
+    });
+    const sources: Source[] = search.candidates.map((candidate) => ({
+      id: `species_${candidate.species_key}`,
+      title: `${candidate.common_name} (${candidate.scientific_name})`,
+      url: candidate.wikipedia_url,
+      text: candidate.text,
+      kind: 'bird',
+      image: candidate.image,
+      scientificName: candidate.scientific_name,
+      audio: candidate.audio,
+      ranks: { ...candidate.ranks, rrf: candidate.score },
+    }));
+    if (!sources.length) {
+      throw new Error('The Pinecone field guide returned no candidates. Make sure the bird corpus has been ingested.');
+    }
+    run.sources = sources;
+    run.stats.birdCandidates = sources.length;
+    touch(run);
 
-    status(run, 'recalling', 'Searching Pinecone for useful memories from earlier flights.');
+    status(run, 'recalling', 'Checking your past yard sightings in Pinecone.');
     const prior = await recallPriorMemory(run, memory);
     for (const trace of prior) {
       run.traces.push({ ...trace, id: `recall_${trace.id}` });
     }
     syncStats(run, memory);
 
-    status(run, 'flocking', 'Three agents are investigating in parallel.');
+    status(run, 'flocking', 'Three agents are weighing field marks, lookalikes, and habitat.');
     const agentIds = Object.keys(AGENTS) as AgentId[];
     const settled = await Promise.allSettled(
-      agentIds.map((agent) => investigate(run, agent, run.sources, prior))
+      agentIds.map((agent) => investigate(run, agent, sources, prior))
     );
     const firstRound = settled.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
     if (!firstRound.length) {
@@ -347,11 +456,11 @@ export async function runFlock(run: Run, memory: PineconeMemory): Promise<void> 
 
     await memory.upsertTraces(firstRound, run.question);
     syncStats(run, memory);
-    status(run, 'cross-examining', 'The flock is querying Pinecone and challenging its own findings.');
+    status(run, 'cross-examining', 'The flock is querying shared Pinecone memory and challenging its own identification.');
     await memory.waitForDocuments(firstRound.map((trace) => trace.id));
 
     const crossSettled = await Promise.allSettled(
-      agentIds.map((agent) => crossExamine(run, agent, run.sources, memory, firstRound))
+      agentIds.map((agent) => crossExamine(run, agent, sources, memory, firstRound))
     );
     const secondRound = crossSettled.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
     for (const trace of secondRound) addTrace(run, trace);
@@ -361,18 +470,19 @@ export async function runFlock(run: Run, memory: PineconeMemory): Promise<void> 
     }
     syncStats(run, memory);
 
-    status(run, 'synthesizing', 'Reranking the flock’s traces and preserving the dissent.');
+    status(run, 'synthesizing', 'Reranking the flock’s traces and writing the field note.');
     const allFindings = [...firstRound, ...secondRound];
     let answer: Answer;
     try {
-      answer = await synthesize(run, run.sources, allFindings, prior, memory);
-    } catch {
+      answer = await synthesize(run, sources, allFindings, prior, memory);
+    } catch (error) {
+      console.error('synthesis failed:', error);
       publish(run.id, 'status', {
         status: 'synthesizing',
         message: 'The model is busy; preserving the strongest traces directly.',
         stats: run.stats,
       });
-      answer = fallbackAnswer(run, run.sources, allFindings, prior);
+      answer = fallbackAnswer(run, sources, allFindings, prior);
     }
     const usedSourceIds = [...new Set(answer.citations.map((citation) => citation.id))];
     const synthesisTrace: Trace = {
@@ -380,12 +490,12 @@ export async function runFlock(run: Run, memory: PineconeMemory): Promise<void> 
       runId: run.id,
       agent: 'system',
       kind: 'synthesis',
-      title: 'Flock synthesis',
+      title: answer.identification ? `Field note — ${answer.identification.commonName}` : 'Flock synthesis',
       text: answer.summary,
       confidence: answer.confidence,
       sourceIds: usedSourceIds,
-      parentIds: [...firstRound, ...secondRound].slice(0, 12).map((trace) => trace.id),
-      tags: ['synthesis'],
+      parentIds: allFindings.slice(0, 12).map((trace) => trace.id),
+      tags: ['synthesis', ...(answer.identification ? [answer.identification.commonName.toLowerCase().replace(/\s+/g, '-')] : [])],
       createdAt: now(),
     };
     addTrace(run, synthesisTrace);

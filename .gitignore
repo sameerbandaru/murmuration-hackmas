@@ -6,5 +6,10 @@ dist/
 *.log
 *.tsbuildinfo
 .DS_Store
-data/
-!.gitkeep
+data/*
+!data/.gitkeep
+!data/birds/
+data/birds/raw_audio/
+research/cache/
+research/snapshots/
+research/latest.json

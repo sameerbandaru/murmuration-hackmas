@@ -1,7 +1,28 @@
 import type { ZodType } from 'zod';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const GEMINI_MODELS = [...new Set([
+  GEMINI_MODEL,
+  ...(process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.1-flash-lite,gemini-3-flash-preview,gemini-3.5-flash-lite')
+    .split(',').map((model) => model.trim()).filter(Boolean),
+])];
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+let geminiRotation = 0;
+
+// Keep a small cap on concurrent Gemini calls so parallel agents do not trip
+// free-tier burst limits.
+let geminiActive = 0;
+const geminiWaiters: Array<() => void> = [];
+async function withGeminiSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (geminiActive >= 2) await new Promise<void>((resolve) => geminiWaiters.push(resolve));
+  geminiActive += 1;
+  try {
+    return await fn();
+  } finally {
+    geminiActive -= 1;
+    geminiWaiters.shift()?.();
+  }
+}
 
 export class ModelError extends Error {
   constructor(message: string, readonly status?: number) {
@@ -48,7 +69,7 @@ async function geminiJson(prompt: string, model: string): Promise<unknown> {
 
   if (!response.ok) {
     const body = await response.text();
-    throw new ModelError(`Gemini ${response.status}: ${body.slice(0, 300)}`, response.status);
+    throw new ModelError(`Gemini(${model}) ${response.status}: ${body.slice(0, 300)}`, response.status);
   }
   const data = await response.json() as any;
   const text = data.candidates?.[0]?.content?.parts?.map((p: any) => p.text || '').join('') || '';
@@ -58,18 +79,21 @@ async function geminiJson(prompt: string, model: string): Promise<unknown> {
 
 async function openAIJson(prompt: string): Promise<unknown> {
   const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new ModelError('No OpenAI credential configured');
-  const base = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
-  const response = await fetch(`${base}/chat/completions`, {
+  const gateway = process.env.OPENAI_GATEWAY_URL;
+  const base = (gateway || process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+  if (!key && !gateway && !process.env.OPENAI_BASE_URL) {
+    throw new ModelError('No OpenAI-compatible credential configured');
+  }
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (key) headers.Authorization = `Bearer ${key}`;
+
+  const request = (jsonMode: boolean) => fetch(`${base}/chat/completions`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${key}`,
-    },
+    headers,
     body: JSON.stringify({
       model: OPENAI_MODEL,
       temperature: 0.35,
-      response_format: { type: 'json_object' },
+      ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
       messages: [
         { role: 'system', content: 'Return only valid JSON. Do not wrap it in markdown.' },
         { role: 'user', content: prompt },
@@ -77,25 +101,34 @@ async function openAIJson(prompt: string): Promise<unknown> {
     }),
     signal: AbortSignal.timeout(90_000),
   });
+
+  let response = await request(true);
+  if (!response.ok && (response.status === 400 || response.status === 422)) {
+    // Some OpenAI-compatible providers reject response_format; retry without it.
+    response = await request(false);
+  }
   if (!response.ok) {
     const body = await response.text();
-    throw new ModelError(`OpenAI ${response.status}: ${body.slice(0, 300)}`, response.status);
+    throw new ModelError(`OpenAI-compatible(${OPENAI_MODEL}) ${response.status}: ${body.slice(0, 300)}`, response.status);
   }
   const data = await response.json() as any;
   const text = data.choices?.[0]?.message?.content || '';
-  if (!text) throw new ModelError('OpenAI returned an empty response');
+  if (!text) throw new ModelError('Model returned an empty response');
   return extractJson(text);
 }
 
 export async function generateJSON<T>(prompt: string, schema: ZodType<T>): Promise<T> {
   const hasGemini = !!(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || process.env.GEMINI_GATEWAY_URL);
-  const hasOpenAI = !!process.env.OPENAI_API_KEY;
+  const hasOpenAI = !!(process.env.OPENAI_API_KEY || process.env.OPENAI_GATEWAY_URL || process.env.OPENAI_BASE_URL);
   const providers: Array<{ name: string; call: () => Promise<unknown> }> = [];
 
   if (hasGemini) {
-    const models = [...new Set([GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-latest'])];
+    // Rotate the starting model so parallel agents spread across models instead
+    // of all hitting the same per-model rate limit.
+    const start = geminiRotation++ % GEMINI_MODELS.length;
+    const models = [...GEMINI_MODELS.slice(start), ...GEMINI_MODELS.slice(0, start)];
     for (const model of models) {
-      providers.push({ name: `gemini:${model}`, call: () => geminiJson(prompt, model) });
+      providers.push({ name: `gemini:${model}`, call: () => withGeminiSlot(() => geminiJson(prompt, model)) });
     }
   }
   if (hasOpenAI) providers.push({ name: `openai:${OPENAI_MODEL}`, call: () => openAIJson(prompt) });
@@ -103,7 +136,7 @@ export async function generateJSON<T>(prompt: string, schema: ZodType<T>): Promi
 
   let lastError: unknown;
   for (const provider of providers) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const raw = await provider.call();
         return schema.parse(raw);
@@ -112,7 +145,10 @@ export async function generateJSON<T>(prompt: string, schema: ZodType<T>): Promi
         const status = error instanceof ModelError ? error.status : undefined;
         const retryable = status === undefined || status === 429 || status >= 500;
         if (!retryable) break;
-        if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 900));
+        if (attempt < 2) {
+          const wait = status === 429 ? 1800 : status === 503 ? 1400 * (attempt + 1) : 800;
+          await new Promise((resolve) => setTimeout(resolve, wait));
+        }
       }
     }
   }

@@ -9,16 +9,20 @@ import {
   ExternalLink,
   GitBranch,
   Loader2,
+  Mic,
   Plus,
   Radio,
   Search,
   Sparkles,
-  X,
+  Square,
+  Upload,
+  Volume2,
   Zap,
 } from 'lucide-react';
 import type {
   AgentId,
   Answer,
+  BirdCandidate,
   MemoryHit,
   Run,
   RunStats,
@@ -35,15 +39,27 @@ interface Health {
   namespace: string;
   model: string;
   sprite: string | null;
+  birdsIndex?: string;
+  fieldIndex?: string;
+  gemini?: boolean;
+  deepgram?: boolean;
+  corpusSpecies?: number;
+}
+
+interface DemoInfo {
+  question: string;
+  audioUrl?: string;
+  speciesCount?: number;
+  sources?: Source[];
 }
 
 const STATUS_COPY: Record<Run['status'], string> = {
   queued: 'Waking the Sprite',
-  gathering: 'Reading the sources',
-  recalling: 'Searching earlier flights',
-  flocking: 'Three agents are investigating',
-  'cross-examining': 'The flock is challenging itself',
-  synthesizing: 'Reranking and writing the field note',
+  gathering: 'Searching the Pinecone field guide',
+  recalling: 'Checking your past yard sightings',
+  flocking: 'Three agents are weighing the evidence',
+  'cross-examining': 'The flock is challenging its own ID',
+  synthesizing: 'Reranking traces and writing the field note',
   done: 'The flock has landed',
   error: 'The flight hit turbulence',
 };
@@ -52,6 +68,19 @@ const isActive = (run: Run | null) => !!run && !['done', 'error'].includes(run.s
 
 function formatTime(value: string): string {
   return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function fileToBase64(blob: Blob): Promise<{ base64: string; mime: string }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const base64 = result.includes(',') ? result.slice(result.indexOf(',') + 1) : result;
+      resolve({ base64, mime: blob.type || 'audio/webm' });
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
 }
 
 function AgentBadge({ agent }: { agent: Trace['agent'] }) {
@@ -98,7 +127,51 @@ function TraceCard({ trace, sources }: { trace: Trace; sources: Source[] }) {
   );
 }
 
+function RankChips({ candidate }: { candidate: BirdCandidate }) {
+  const r = candidate.ranks || {};
+  const chips: Array<[string, number | null | undefined]> = [
+    ['rerank', r.rerank],
+    ['hosted semantic', r.semantic],
+    ['BM25', r.lexical],
+    ['Gemini text', r.gemini],
+    ['audio vector', r.audio],
+  ];
+  return (
+    <div className="hit-ranks">
+      {chips.filter(([, rank]) => typeof rank === 'number').map(([label, rank]) => (
+        <span key={label}>{label} <b>#{rank}</b></span>
+      ))}
+    </div>
+  );
+}
+
 function AnswerPanel({ run }: { run: Run }) {
+  const [speaking, setSpeaking] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const speak = async () => {
+    if (!run.answer || speaking) return;
+    setSpeaking(true);
+    try {
+      const response = await fetch('/api/speak', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: `${run.answer.identification ? run.answer.identification.commonName + '. ' : ''}${run.answer.summary}` }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      audioRef.current?.pause();
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => { setSpeaking(false); URL.revokeObjectURL(url); };
+      await audio.play();
+    } catch (error) {
+      console.error(error);
+      setSpeaking(false);
+    }
+  };
+
   if (run.status === 'error') {
     return (
       <div className="answer-empty error">
@@ -113,19 +186,50 @@ function AnswerPanel({ run }: { run: Run }) {
       <div className="answer-empty">
         <div className="radar"><Radio size={26} /></div>
         <h2>{STATUS_COPY[run.status]}</h2>
-        <p>The answer will appear here with citations, confidence, and any unresolved disagreement.</p>
+        <p>The field note will appear here with a species card, citations, confidence, and any unresolved disagreement.</p>
         <div className="progress-track"><i style={{ width: `${Math.min(92, 12 + run.traces.length * 7)}%` }} /></div>
       </div>
     );
   }
 
   const answer: Answer = run.answer;
+  const id = answer.identification;
+  const primaryAudio = id?.audio?.[0];
+
   return (
     <div className="answer">
       <div className="answer-heading">
         <span className="eyebrow"><Check size={13} /> Field note complete</span>
         <span className="confidence-label">{Math.round(answer.confidence * 100)}% confidence</span>
       </div>
+
+      {id && (
+        <div className="species-card">
+          {id.image && <img src={id.image} alt={id.commonName} />}
+          <div className="species-card-body">
+            <span className="species-kicker">Most likely identification</span>
+            <h2>{id.commonName}</h2>
+            <em>{id.scientificName}</em>
+            {primaryAudio && (
+              <div className="species-audio">
+                <audio controls src={primaryAudio.url} preload="none" />
+                <small>
+                  {primaryAudio.credit ? `Recording: ${primaryAudio.credit}` : 'Field recording'}
+                  {primaryAudio.license ? ` · ${primaryAudio.license}` : ''}
+                  {primaryAudio.pageUrl ? <> · <a href={primaryAudio.pageUrl} target="_blank" rel="noreferrer">source</a></> : null}
+                </small>
+              </div>
+            )}
+            <div className="species-links">
+              {id.wikipediaUrl && <a href={id.wikipediaUrl} target="_blank" rel="noreferrer">Wikipedia <ExternalLink size={11} /></a>}
+              <button className="speak-button" onClick={speak} disabled={speaking}>
+                {speaking ? <Loader2 className="spin" size={13} /> : <Volume2 size={13} />} Hear field note
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <p className="answer-summary">{answer.summary}</p>
       <div className="confidence-track"><i style={{ width: `${answer.confidence * 100}%` }} /></div>
 
@@ -137,6 +241,21 @@ function AnswerPanel({ run }: { run: Run }) {
           </div>
         ))}
       </div>
+
+      {id && id.alternatives.length > 0 && (
+        <div className="alternatives">
+          <h3>Also considered</h3>
+          {id.alternatives.map((alt, index) => (
+            <div className="alternative" key={index}>
+              {alt.image && <img src={alt.image} alt={alt.commonName} />}
+              <div>
+                <strong>{alt.commonName}</strong>
+                <p>{alt.reason}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {answer.disagreements.length > 0 && (
         <div className="dissent">
@@ -171,18 +290,25 @@ export default function App() {
   const [runs, setRuns] = useState<Run[]>([]);
   const [run, setRun] = useState<Run | null>(null);
   const [question, setQuestion] = useState('');
-  const [urls, setUrls] = useState('');
-  const [noteTitle, setNoteTitle] = useState('');
-  const [noteText, setNoteText] = useState('');
-  const [showNote, setShowNote] = useState(false);
+  const [audioBase64, setAudioBase64] = useState<string | null>(null);
+  const [audioMime, setAudioMime] = useState<string | null>(null);
+  const [audioName, setAudioName] = useState('');
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<'log' | 'memory'>('log');
   const [memoryQuery, setMemoryQuery] = useState('');
   const [memoryHits, setMemoryHits] = useState<MemoryHit[]>([]);
   const [memoryBusy, setMemoryBusy] = useState(false);
   const [thisRunOnly, setThisRunOnly] = useState(false);
-  const [demo, setDemo] = useState<{ question: string; sources: Source[] } | null>(null);
+  const [guideQuery, setGuideQuery] = useState('');
+  const [guideHits, setGuideHits] = useState<BirdCandidate[]>([]);
+  const [guideBusy, setGuideBusy] = useState(false);
+  const [demo, setDemo] = useState<DemoInfo | null>(null);
   const events = useRef<EventSource | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const fileInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => null);
@@ -202,7 +328,7 @@ export default function App() {
           setRuns((items) => items.map((item) => item.id === fresh.id ? fresh : item));
         }
       }
-    }, 2500);
+    }, 2000);
     return () => clearInterval(timer);
   }, [run?.id, run?.status]);
 
@@ -238,6 +364,7 @@ export default function App() {
     setRun(fresh);
     setTab('log');
     setMemoryHits([]);
+    setGuideHits([]);
     connect(id);
   };
 
@@ -246,13 +373,13 @@ export default function App() {
     if (!actualQuestion || busy) return;
     setBusy(true);
     try {
-      const body = useDemo
+      const body: Record<string, unknown> = useDemo
         ? { question: actualQuestion, demo: true }
-        : {
-            question: actualQuestion,
-            urls: urls.split('\n').map((url) => url.trim()).filter(Boolean),
-            notes: noteText.trim() ? [{ title: noteTitle.trim() || 'My note', text: noteText.trim() }] : [],
-          };
+        : { question: actualQuestion };
+      if (!useDemo && audioBase64) {
+        body.audioBase64 = audioBase64;
+        body.audioMime = audioMime || 'audio/webm';
+      }
       const response = await fetch('/api/runs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -264,12 +391,65 @@ export default function App() {
       setRuns((items) => [created, ...items]);
       setTab('log');
       setMemoryHits([]);
+      setGuideHits([]);
       connect(created.id);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Could not start the flight');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onPickAudio = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const { base64, mime } = await fileToBase64(file);
+      setAudioBase64(base64);
+      setAudioMime(mime);
+      setAudioName(file.name);
+    } catch {
+      alert('Could not read that audio file.');
+    }
+  };
+
+  const toggleRecording = async () => {
+    if (recording) {
+      recorder.current?.stop();
+      setRecording(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      chunks.current = [];
+      mr.ondataavailable = (event) => { if (event.data.size) chunks.current.push(event.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(chunks.current, { type: mr.mimeType || 'audio/webm' });
+        setTranscribing(true);
+        try {
+          const { base64, mime } = await fileToBase64(blob);
+          const response = await fetch('/api/transcribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ audioBase64: base64, mimeType: mime }),
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Transcription failed');
+          const transcript = String(data.text || '').trim();
+          if (transcript) setQuestion((current) => current.trim() ? `${current.trim()} ${transcript}` : transcript);
+        } catch (error) {
+          alert(error instanceof Error ? error.message : 'Transcription failed');
+        } finally {
+          setTranscribing(false);
+        }
+      };
+      recorder.current = mr;
+      mr.start();
+      setRecording(true);
+    } catch {
+      alert('Microphone access was not available.');
     }
   };
 
@@ -289,10 +469,27 @@ export default function App() {
     }
   };
 
+  const searchGuide = async () => {
+    if (!guideQuery.trim()) return;
+    setGuideBusy(true);
+    try {
+      const response = await fetch('/api/birds/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: guideQuery, topK: 6 }),
+      });
+      const data = await response.json();
+      setGuideHits(data.candidates || []);
+    } finally {
+      setGuideBusy(false);
+    }
+  };
+
   const newFlight = () => {
     events.current?.close();
     setRun(null);
     setMemoryHits([]);
+    setGuideHits([]);
     setTab('log');
   };
 
@@ -316,7 +513,7 @@ export default function App() {
         <button className="brand" onClick={newFlight}>
           <BirdMark size={27} />
           <span>MURMURATION</span>
-          <small>personal agent · flock memory</small>
+          <small>backyard birding flock · Pinecone memory</small>
         </button>
         <div className="topbar-right">
           {runs.length > 0 && (
@@ -339,45 +536,50 @@ export default function App() {
       {!run ? (
         <main className="landing">
           <div className="hero-copy">
-            <div className="eyebrow"><Sparkles size={14} /> Fly.io Hackmas · Pinecone edition</div>
-            <h1>Don’t ask one agent.<br /><em>Release a flock.</em></h1>
+            <div className="eyebrow"><Sparkles size={14} /> Fly.io Hackmas · Pinecone × Sprites</div>
+            <h1>What was that bird?<br /><em>Release a flock.</em></h1>
             <p className="hero-lede">
-              Murmuration sends three investigators into your sources, lets them challenge each other,
-              and remembers every useful trace in Pinecone. You get an answer with citations—and the dissent.
+              Describe what you saw or heard—or drop in a recording. Three investigators search a curated
+              North American bird guide in Pinecone, argue through a shared memory, and leave you a cited
+              field note with the dissent intact.
             </p>
 
             <div className="question-box">
-              <label htmlFor="question">What should the flock investigate?</label>
+              <label htmlFor="question">What did you see or hear?</label>
               <textarea
                 id="question"
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
-                placeholder="Ask something worth investigating…"
-                rows={3}
+                placeholder="e.g. Small brown bird with a white stripe over the eye, hopping on the lawn, sharp chip call…"
+                rows={4}
               />
               <div className="source-row">
                 <input
-                  value={urls}
-                  onChange={(event) => setUrls(event.target.value)}
-                  placeholder="Source URLs, one per line (optional)"
-                  aria-label="Source URLs"
+                  ref={fileInput}
+                  type="file"
+                  accept="audio/*"
+                  style={{ display: 'none' }}
+                  onChange={(event) => onPickAudio(event.target.files?.[0] || null)}
                 />
-                <button className="note-toggle" onClick={() => setShowNote((value) => !value)}>
-                  {showNote ? <X size={15} /> : <Plus size={15} />} Personal note
+                <button className="note-toggle" onClick={() => fileInput.current?.click()}>
+                  <Upload size={15} /> {audioName ? `Audio: ${audioName.slice(0, 28)}` : 'Add a recording (optional)'}
                 </button>
+                <button className={`note-toggle ${recording ? 'recording' : ''}`} onClick={toggleRecording} disabled={transcribing}>
+                  {transcribing ? <Loader2 className="spin" size={15} /> : recording ? <Square size={15} /> : <Mic size={15} />}
+                  {transcribing ? 'Transcribing…' : recording ? 'Stop voice note' : 'Describe by voice'}
+                </button>
+                {audioBase64 && (
+                  <button className="note-toggle" onClick={() => { setAudioBase64(null); setAudioMime(null); setAudioName(''); }}>
+                    Remove audio
+                  </button>
+                )}
               </div>
-              {showNote && (
-                <div className="note-fields">
-                  <input value={noteTitle} onChange={(event) => setNoteTitle(event.target.value)} placeholder="Note title" />
-                  <textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder="Paste a note, journal entry, or context the flock should remember…" rows={4} />
-                </div>
-              )}
               <div className="launch-row">
                 <button className="primary" disabled={!question.trim() || busy} onClick={() => startRun(false)}>
                   {busy ? <Loader2 className="spin" size={18} /> : <Zap size={18} />}
                   Release the flock <ArrowRight size={17} />
                 </button>
-                <span>3 agents · 2 rounds · 1 shared memory</span>
+                <span>3 agents · 2 rounds · 1 shared Pinecone memory</span>
               </div>
             </div>
 
@@ -403,7 +605,8 @@ export default function App() {
               <div className="demo-card">
                 <span className="eyebrow">Try the signature flight</span>
                 <h2>{demo.question}</h2>
-                <p>{demo.sources.length} sources · field notes, starling behaviour, boids, and Pinecone hybrid search</p>
+                {demo.audioUrl && <audio controls src={demo.audioUrl} preload="none" className="demo-audio" />}
+                <p>{demo.speciesCount || 50} North American species · Wikipedia field guide · Gemini multimodal vectors · Pinecone hybrid search</p>
                 <button onClick={() => startRun(true)} disabled={busy}>
                   Fly the demo <ArrowRight size={16} />
                 </button>
@@ -417,6 +620,7 @@ export default function App() {
             <div>
               <span className={`run-status ${run.status}`}><i /> {STATUS_COPY[run.status]}</span>
               <h1>{run.question}</h1>
+              {run.audioUrl && <audio controls src={run.audioUrl} preload="none" className="run-audio" />}
             </div>
             <div className="run-stats">
               <span><Database size={14} /> {run.stats.pineconeWrites} writes</span>
@@ -447,7 +651,7 @@ export default function App() {
                   <Radio size={14} /> Flight log <em>{run.traces.length}</em>
                 </button>
                 <button className={tab === 'memory' ? 'active' : ''} onClick={() => setTab('memory')}>
-                  <Database size={14} /> Pinecone memory
+                  <Database size={14} /> Pinecone memory & field guide
                 </button>
               </div>
 
@@ -461,7 +665,7 @@ export default function App() {
               ) : (
                 <div className="memory-explorer">
                   <p className="memory-explainer">
-                    Query the same shared memory the agents use. Results fuse <strong>semantic embeddings</strong> and <strong>BM25 full-text</strong> rankings with RRF.
+                    Query the same shared memory the agents use. The flock writes traces into Pinecone with <strong>hosted embeddings + BM25 full-text</strong> fused by RRF.
                   </p>
                   <div className="memory-search">
                     <Search size={16} />
@@ -501,6 +705,36 @@ export default function App() {
                       <div className="memory-empty"><Database size={24} /><p>Search Pinecone to inspect the flock’s long-term memory.</p></div>
                     )}
                   </div>
+
+                  <div className="guide-search-block">
+                    <p className="memory-explainer">
+                      Inspect the <strong>Pinecone field guide</strong>: BM25 + hosted llama embeddings in one index, Gemini multimodal vectors in a second, fused and reranked.
+                    </p>
+                    <div className="memory-search">
+                      <Search size={16} />
+                      <input
+                        value={guideQuery}
+                        onChange={(event) => setGuideQuery(event.target.value)}
+                        onKeyDown={(event) => event.key === 'Enter' && searchGuide()}
+                        placeholder="Search 50 North American bird species…"
+                      />
+                      <button onClick={searchGuide} disabled={guideBusy || !guideQuery.trim()}>
+                        {guideBusy ? <Loader2 className="spin" size={15} /> : 'Search guide'}
+                      </button>
+                    </div>
+                    <div className="guide-results">
+                      {guideHits.map((candidate) => (
+                        <article className="guide-hit" key={candidate.species_key}>
+                          {candidate.image && <img src={candidate.image} alt={candidate.common_name} />}
+                          <div>
+                            <h3>{candidate.common_name} <em>{candidate.scientific_name}</em></h3>
+                            <p>{candidate.text.slice(0, 180)}…</p>
+                            <RankChips candidate={candidate} />
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </section>
@@ -513,8 +747,8 @@ export default function App() {
       )}
 
       <footer>
-        <span>Built during Fly.io Hackmas · Runs on a Sprite</span>
-        <span>Pinecone Documents API · hosted embeddings · hybrid RRF · reranking</span>
+        <span>Built during Fly.io Hackmas · Runs on a Sprite · 4 live connectors, 0 raw keys</span>
+        <span>Pinecone Documents API · hosted embeddings · Gemini multimodal vectors · hybrid RRF · reranking · Deepgram voice</span>
       </footer>
     </div>
   );

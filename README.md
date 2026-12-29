@@ -1,53 +1,78 @@
 # Murmuration
 
-**Don’t ask one agent. Release a flock.**
+**Don't ask one bot. Release a flock.**
 
-Murmuration is a personal research agent that runs on a [Fly Sprite](https://fly.io/sprites). Three investigators explore your sources in parallel, write atomic findings into [Pinecone](https://www.pinecone.io/), query one another’s work through hybrid search, and preserve their disagreements in a cited final field note.
+Murmuration is a personal backyard-birding agent that runs on a [Fly Sprite](https://fly.io/sprites). Describe a bird you saw or heard—or drop in a recording—and three investigators (Scout, Skeptic, Weaver) search a curated North American bird field guide in [Pinecone](https://www.pinecone.io/), argue through a shared memory, and leave you a cited field note with the dissent intact.
 
 **Live demo:** [https://murmuration-cak42.sprites.app](https://murmuration-cak42.sprites.app)  
-**Public service URL:** [https://http--murmuration--default--panja.sprites.app](https://http--murmuration--default--panja.sprites.app)  
 **Source:** [github.com/sameerbandaru/murmuration-hackmas](https://github.com/sameerbandaru/murmuration-hackmas)
 
 Built for [Fly.io Hackmas](https://fly.io/hackmas/), December 2026.
 
 ## Why this is not another RAG demo
 
-Pinecone is the flock’s **shared working memory**, not a folder of chunks behind a chat box.
+Pinecone is both the **field guide** and the **flock's shared memory**—and the retrieval is inspectable.
 
-- Every agent writes atomic, source-linked traces into a Pinecone Documents API index.
-- Agents retrieve each other’s traces with **hosted embeddings + BM25 full-text search**, fused by Pinecone RRF.
-- Metadata filters separate one flight from another while preserving a personal memory across flights.
-- A second round of agents challenges or extends the traces they retrieve.
-- Pinecone reranking selects the evidence for the final synthesis.
-- The UI exposes fused scores and per-signal ranks so the retrieval layer is inspectable.
-- The Pinecone API key stays outside the Sprite in a **Sprites connector**; the app only knows the gateway URL.
+- **Two Pinecone Documents indexes, four retrieval signals:**
+  - `murmuration-birds` — hosted hybrid search: BM25 full-text + Pinecone-hosted `llama-text-embed-v2` embeddings, fused with RRF.
+  - `murmuration-field` — `dense_vector` field holding **Gemini Embedding 2** multimodal vectors for 50 species descriptions **and 93 real bird recordings** (audio and text in one semantic space).
+  - The app fuses both with RRF and reranks species with Pinecone's hosted `bge-reranker-v2-m3`.
+- **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements.
+- **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory.
+- **The UI exposes the retrieval layer:** per-signal ranks (BM25, hosted semantic, Gemini text, audio vector, rerank) are shown on every candidate and in the field-guide explorer.
+- **Four live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), OpenGateway (OpenAI-compatible LLM), and Gemini Embedding 2 (audio/text vectors).
 
 ## The flight
 
-1. **Recall** — hybrid search finds relevant traces from earlier flights.
-2. **Investigate** — Scout, Skeptic, and Weaver work in parallel over your URLs and personal notes.
-3. **Remember** — each finding is written to Pinecone with source IDs, confidence, agent, run, and parent metadata.
-4. **Cross-examine** — each agent queries the shared Pinecone memory and responds to another agent’s trace.
-5. **Synthesize** — Pinecone reranks the traces; the final note includes citations, confidence, and unresolved disagreement.
+1. **Search the field guide** — text and/or audio query hits both Pinecone indexes; candidates are fused and reranked.
+2. **Recall** — hybrid search finds relevant traces and past sightings from earlier flights.
+3. **Investigate** — Scout (field marks & audio), Skeptic (confusion species), and Weaver (habitat, range, season, yard memory) work in parallel over the candidates.
+4. **Remember** — each finding is written to Pinecone with source IDs, confidence, agent, run, and parent metadata.
+5. **Cross-examine** — each agent queries shared Pinecone memory and challenges another agent's trace.
+6. **Synthesize** — Pinecone reranks the traces; the final field note has a species card, recording, citations, confidence, alternatives, and unresolved disagreement. Deepgram can read it aloud.
 
 ## Architecture
 
 ```text
-Browser (React + canvas boids)
+Browser (React + canvas boids + audio/voice input)
         │
         ▼
 Fly Sprite · Hono server · persistent run history
         │
-        ├── Gemini (structured agent calls, with model fallbacks)
+        ├── Sprites connector → OpenGateway (DeepSeek v4.1 Flash) — structured agent calls
+        ├── Sprites connector → Deepgram — voice notes (Nova STT) + spoken field note (Aura TTS)
+        ├── Sprites connector → Gemini Embedding 2 — 768-d text + audio vectors
         │
-        └── Sprites connector gateway
-                    │
-                    ▼
-              Pinecone
-       Documents API · hybrid RRF · rerank
+        └── Sprites connector → Pinecone
+                    ├── murmuration-birds   hosted embeddings + BM25 + RRF
+                    ├── murmuration-field   Gemini multimodal dense vectors
+                    ├── murmuration          flock trace memory + yard sightings
+                    └── /rerank             bge-reranker-v2-m3
 ```
 
-The Sprite runs the web app and agent orchestration. Pinecone stores the long-term memory. The connector holds the Pinecone credential outside the Sprite.
+## Bird corpus
+
+50 North American species with Wikipedia extracts and 93 short field recordings from Wikimedia Commons / Xeno-canto (trimmed to 20s MP3 with attribution kept in metadata). Rebuild with:
+
+```bash
+node scripts/build_birds.mjs          # requires GOOGLE_AI_API_KEY + ffmpeg
+```
+
+Outputs `data/birds/corpus.json`, `data/birds/species.json`, and assets under `src/client/public/birds/`.
+
+## API
+
+- `GET /api/health` — connectors, indexes, model, corpus size
+- `GET /api/demo` — signature demo field note + audio
+- `GET /api/birds/species` — species index
+- `POST /api/birds/search` — inspect field-guide retrieval (`query` and/or `audioBase64`)
+- `POST /api/birds/ingest` — idempotent corpus upsert into Pinecone
+- `POST /api/runs` — start a flight (`question`, optional `audioBase64` + `audioMime`, or `demo: true`)
+- `GET /api/runs/:id` — run state, traces, sources, answer
+- `GET /api/runs/:id/events` — SSE live flight
+- `POST /api/memory/search` — inspect the flock's Pinecone memory
+- `POST /api/transcribe` — Deepgram STT for voice notes
+- `POST /api/speak` — Deepgram TTS for the field note
 
 ## Local development
 
@@ -56,61 +81,33 @@ Requires Node.js 22+.
 ```bash
 npm install
 cp .env.example .env
-# Set GOOGLE_AI_API_KEY and either PINECONE_API_KEY or PINECONE_GATEWAY_URL.
+# Set OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL (any OpenAI-compatible provider),
+# GOOGLE_AI_API_KEY (Gemini embeddings), PINECONE_API_KEY, optional DEEPGRAM_API_KEY.
 npm run dev
-```
-
-- Web UI: `http://localhost:5173`
-- API: `http://localhost:8080`
-
-For a production-style local run:
-
-```bash
-npm run build
-PORT=8080 npm start
 ```
 
 ## Deploy to a Sprite
 
-Create a Sprite, then add the Pinecone connector in the Fly dashboard. Grant the Sprite access. The app expects the connector gateway URL in `PINECONE_GATEWAY_URL`.
+Create a Sprite and add connectors in the Fly dashboard: **Pinecone**, **Deepgram**, a **Custom API** connector for your OpenAI-compatible LLM, and a **Custom API** connector for Gemini embeddings. Grant the Sprite access, then set the connector gateway URLs as env vars (`PINECONE_GATEWAY_URL`, `DEEPGRAM_GATEWAY_URL`, `OPENAI_GATEWAY_URL`, `GEMINI_EMBED_GATEWAY_URL`). No raw provider keys live on the Sprite.
 
 ```bash
 export SPRITE=murmuration
-export GOOGLE_AI_API_KEY=...       # your model key
-export PINECONE_GATEWAY_URL=...    # from the Pinecone connector
 ./scripts/deploy.sh
 ```
 
-The deploy script builds the UI, uploads the app, registers the `http` service on port 8080, and makes the Sprite URL public. It does not contain or upload a Fly token.
-
-## API
-
-- `GET /api/health` — connector, index, namespace, and model status
-- `GET /api/demo` — the signature demo question and sources
-- `POST /api/runs` — start a flight with `question`, optional `urls`, `notes`, or `demo`
-- `GET /api/runs/:id` — run state, traces, and answer
-- `GET /api/runs/:id/events` — server-sent events for the live flight
-- `POST /api/memory/search` — inspect Pinecone hybrid memory directly
-
 ## Hackmas submission copy
 
-**One-liner:** Murmuration is a personal research agent on a Fly Sprite that uses Pinecone as a shared, hybrid-search memory for a flock of agents that investigate, challenge, and remember.
+**One-liner:** Murmuration is a backyard-birding agent on a Fly Sprite: three agents identify birds from a description or recording using a Pinecone field guide (hosted hybrid search + Gemini multimodal audio vectors + rerank) and a shared Pinecone memory that keeps their disagreement.
 
 **Short post:**
 
-> I built Murmuration for @flydotio Hackmas: three agents investigate in parallel on a Sprite, write findings to @pinecone, then query and challenge each other through hybrid search. The result is a cited answer that keeps the disagreement. Pinecone is the flock’s memory, not just a RAG backend. [demo link]
+> I built Murmuration for @flydotio Hackmas: describe a bird or drop in a recording, and three agents identify it using @pinecone as both the field guide and their shared memory. BM25 + hosted embeddings + Gemini multimodal audio vectors + rerank, and the agents' disagreement is preserved. Runs on a Sprite with zero raw keys. [demo link]
 
 ## Demo script (about 60 seconds)
 
-1. Open the live Sprite and choose **Fly the demo**.
-2. Point out the three agents working in parallel and the Pinecone read/write counters.
-3. Open a trace to show source-linked findings and cross-agent challenges.
-4. Switch to **Pinecone memory** and search `local rules` to show semantic and lexical ranks side by side.
-5. Finish on the cited field note and the preserved disagreement.
-6. Ask a follow-up flight to show that earlier traces are recalled from Pinecone.
-
-## Notes
-
-- No API keys are committed. `.env` and local run data are ignored.
-- The Pinecone connector is the intended production path; direct API-key mode exists for local development.
-- Model calls have retries and fallback models so a busy model does not erase a completed flight.
+1. Open the live Sprite and hit **Fly the demo** (Northern Cardinal description + real recording).
+2. Point out the species card: Northern Cardinal, confidence, recording credit, Wikipedia link.
+3. Open **Pinecone memory & field guide** and show per-signal ranks on the candidates (BM25, hosted semantic, Gemini text, audio vector, rerank).
+4. Switch to the flight log: Scout's field-mark case, Skeptic's confusion species, Weaver's habitat/memory note, and the cross-examination challenges.
+5. Show the preserved disagreement and citations in the field note.
+6. Ask a second flight (e.g., chickadee `fee-bee` description) to show earlier yard traces recalled from Pinecone; hit **Hear field note** for Deepgram voice.

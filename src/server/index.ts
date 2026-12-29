@@ -1,31 +1,144 @@
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { nanoid } from 'nanoid';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
-import { DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
+import { BirdGuide, geminiConfigured, loadSpecies } from './birds.js';
+import { DEMO_AUDIO_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
 import { runFlock } from './flock.js';
 import { modelName } from './llm.js';
 import { PineconeMemory, pineconeMode } from './pinecone.js';
 import { createRun, getRun, listRuns, loadRuns, removeRun, subscribe, touch } from './runStore.js';
-import { fetchSource } from './sources.js';
-import type { Source } from '../shared/types.js';
+import type { Run } from '../shared/types.js';
 
 await loadRuns();
 
 const app = new Hono();
 const memory = new PineconeMemory();
+const guide = new BirdGuide(memory);
 const PORT = Number(process.env.PORT || 8080);
+const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+mkdirSync(UPLOAD_DIR, { recursive: true });
+
+const DEEPGRAM_GATEWAY = process.env.DEEPGRAM_GATEWAY_URL?.replace(/\/$/, '');
+const deepgramConfigured = () => !!DEEPGRAM_GATEWAY;
+
+function findDemoAudio(): string | null {
+  const candidates = [
+    path.join(process.cwd(), 'dist', 'client', 'birds', 'audio', 'demo_cardinal.mp3'),
+    path.join(process.cwd(), 'src', 'client', 'public', 'birds', 'audio', 'demo_cardinal.mp3'),
+  ];
+  return candidates.find((candidate) => existsSync(candidate)) || null;
+}
+
+async function transcribeAudio(audioBase64: string, mimeType: string): Promise<string> {
+  if (!DEEPGRAM_GATEWAY) throw new Error('Deepgram connector is not configured');
+  const bytes = Buffer.from(audioBase64, 'base64');
+  const response = await fetch(`${DEEPGRAM_GATEWAY}/v1/listen?model=nova-3&smart_format=true&punctuate=true`, {
+    method: 'POST',
+    headers: { 'Content-Type': mimeType || 'audio/webm' },
+    body: bytes,
+    signal: AbortSignal.timeout(60_000),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`Deepgram listen ${response.status}: ${text.slice(0, 300)}`);
+  const data = JSON.parse(text) as any;
+  return data.results?.channels?.[0]?.alternatives?.[0]?.transcript || '';
+}
+
+async function speakText(text: string): Promise<{ bytes: Buffer; contentType: string }> {
+  if (!DEEPGRAM_GATEWAY) throw new Error('Deepgram connector is not configured');
+  const response = await fetch(`${DEEPGRAM_GATEWAY}/v1/speak?model=aura-2-thalia-en&encoding=mp3`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: text.slice(0, 1800) }),
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Deepgram speak ${response.status}: ${body.slice(0, 300)}`);
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return { bytes, contentType: response.headers.get('content-type') || 'audio/mpeg' };
+}
 
 app.get('/api/health', (c) => c.json({
   ok: true,
   pinecone: pineconeMode(),
-  index: memory.indexName,
-  namespace: memory.namespace,
+  index: memory.index,
+  namespace: memory.namespaceName,
   model: modelName(),
   sprite: process.env.SPRITE_NAME || null,
+  birdsIndex: guide.birdsIndex,
+  fieldIndex: guide.fieldIndex,
+  gemini: geminiConfigured(),
+  deepgram: deepgramConfigured(),
+  corpusSpecies: loadSpecies().length,
 }));
 
-app.get('/api/demo', (c) => c.json({ question: DEMO_QUESTION, sources: DEMO_SOURCES }));
+app.get('/api/demo', (c) => c.json({
+  question: DEMO_QUESTION,
+  audioUrl: DEMO_AUDIO_URL,
+  sources: DEMO_SOURCES,
+  speciesCount: loadSpecies().length,
+}));
+
+app.get('/api/birds/species', (c) => c.json(loadSpecies()));
+
+app.post('/api/birds/ingest', async (c) => {
+  try {
+    const counts = await guide.ingest();
+    return c.json({ ok: true, ...counts });
+  } catch (error) {
+    return c.json({ ok: false, error: error instanceof Error ? error.message : 'Ingest failed' }, 500);
+  }
+});
+
+app.post('/api/birds/search', async (c) => {
+  const body: any = await c.req.json().catch(() => ({}));
+  const text = typeof body.query === 'string' ? body.query.trim() : '';
+  const audioBase64 = typeof body.audioBase64 === 'string' ? body.audioBase64 : undefined;
+  if (!text && !audioBase64) return c.json({ error: 'Query or audio is required' }, 400);
+  try {
+    const result = await guide.search({
+      text,
+      audioBase64,
+      audioMime: typeof body.audioMime === 'string' ? body.audioMime : undefined,
+      topK: Math.min(Number(body.topK) || 8, 12),
+    });
+    return c.json(result);
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : 'Search failed' }, 500);
+  }
+});
+
+app.post('/api/transcribe', async (c) => {
+  const body: any = await c.req.json().catch(() => ({}));
+  if (typeof body.audioBase64 !== 'string' || !body.audioBase64) return c.json({ error: 'audioBase64 is required' }, 400);
+  try {
+    const text = await transcribeAudio(body.audioBase64, typeof body.mimeType === 'string' ? body.mimeType : 'audio/webm');
+    return c.json({ text });
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : 'Transcription failed' }, 500);
+  }
+});
+
+app.post('/api/speak', async (c) => {
+  const body: any = await c.req.json().catch(() => ({}));
+  const text = typeof body.text === 'string' ? body.text.trim() : '';
+  if (!text) return c.json({ error: 'text is required' }, 400);
+  try {
+    const { bytes, contentType } = await speakText(text);
+    return new Response(new Uint8Array(bytes), {
+      headers: { 'Content-Type': contentType, 'Cache-Control': 'no-store' },
+    });
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : 'Speech failed' }, 500);
+  }
+});
 
 app.get('/api/runs', (c) => c.json(listRuns()));
 
@@ -39,12 +152,9 @@ app.delete('/api/runs/:id', (c) => {
 });
 
 const createRunSchema = z.object({
-  question: z.string().min(5).max(600),
-  urls: z.array(z.string().url()).max(6).default([]),
-  notes: z.array(z.object({
-    title: z.string().min(1).max(160),
-    text: z.string().min(1).max(12_000),
-  })).max(6).default([]),
+  question: z.string().min(5).max(800),
+  audioBase64: z.string().max(22_000_000).optional(),
+  audioMime: z.string().max(80).optional(),
   demo: z.boolean().default(false),
 });
 
@@ -53,34 +163,47 @@ app.post('/api/runs', async (c) => {
   if (!parsed.success) return c.json({ error: 'Invalid request', details: parsed.error.flatten() }, 400);
   const input = parsed.data;
 
-  let sources: Source[] = [];
+  let audioBase64: string | undefined;
+  let audioMime: string | undefined;
+  let audioUrl: string | undefined;
+
   if (input.demo) {
-    sources = DEMO_SOURCES;
-  } else {
-    const noteSources: Source[] = input.notes.map((note, index) => ({
-      id: `src_note_${Date.now()}_${index}`,
-      title: note.title,
-      text: note.text,
-      kind: 'note',
-    }));
-    const settled = await Promise.allSettled(input.urls.map((url) => fetchSource({ url })));
-    const webSources = settled
-      .filter((result): result is PromiseFulfilledResult<Source> => result.status === 'fulfilled')
-      .map((result) => result.value);
-    sources = [...noteSources, ...webSources];
-    if (!sources.length) {
-      sources = [{
-        id: `src_question_${Date.now()}`,
-        title: 'My question',
-        text: input.question,
-        kind: 'note',
-      }];
+    const demoPath = findDemoAudio();
+    if (demoPath) {
+      audioBase64 = readFileSync(demoPath).toString('base64');
+      audioMime = 'audio/mpeg';
     }
+    audioUrl = DEMO_AUDIO_URL;
+  } else if (input.audioBase64) {
+    const mime = input.audioMime || 'audio/webm';
+    const ext = mime.includes('wav') ? 'wav' : mime.includes('mpeg') || mime.includes('mp3') ? 'mp3'
+      : mime.includes('ogg') ? 'ogg' : mime.includes('mp4') || mime.includes('m4a') ? 'm4a' : 'webm';
+    const filename = `${nanoid(10)}.${ext}`;
+    writeFileSync(path.join(UPLOAD_DIR, filename), Buffer.from(input.audioBase64, 'base64'));
+    audioUrl = `/api/uploads/${filename}`;
+    audioBase64 = input.audioBase64;
+    audioMime = mime;
   }
 
-  const run = createRun(input.question, sources);
-  void runFlock(run, memory);
+  const run: Run = createRun(input.question, []);
+  if (audioUrl) {
+    run.audioUrl = audioUrl;
+    touch(run);
+  }
+  void runFlock(run, memory, guide, { audioBase64, audioMime });
   return c.json(run, 201);
+});
+
+app.get('/api/uploads/:file', (c) => {
+  const file = path.basename(c.req.param('file'));
+  const full = path.join(UPLOAD_DIR, file);
+  if (!existsSync(full)) return c.json({ error: 'Not found' }, 404);
+  const ext = path.extname(file).toLowerCase();
+  const type = ext === '.mp3' ? 'audio/mpeg' : ext === '.wav' ? 'audio/wav'
+    : ext === '.ogg' ? 'audio/ogg' : ext === '.m4a' ? 'audio/mp4' : 'audio/webm';
+  return new Response(new Uint8Array(readFileSync(full)), {
+    headers: { 'Content-Type': type, 'Cache-Control': 'no-store' },
+  });
 });
 
 app.post('/api/memory/search', async (c) => {
@@ -146,20 +269,19 @@ app.get('/api/runs/:id/events', (c) => {
 });
 
 app.use('/assets/*', serveStatic({ root: './dist/client' }));
+app.use('/birds/*', serveStatic({ root: './dist/client' }));
 app.get('/', serveStatic({ path: './dist/client/index.html' }));
 app.get('*', serveStatic({ path: './dist/client/index.html' }));
 
 serve({ fetch: app.fetch, port: PORT, hostname: '0.0.0.0' }, (info) => {
   console.log(`Murmuration listening on http://0.0.0.0:${info.port}`);
-  console.log(`Pinecone: ${pineconeMode()} · index: ${memory.indexName} · model: ${modelName()}`);
+  console.log(`Pinecone: ${pineconeMode()} · memory index: ${memory.index} · birds: ${guide.birdsIndex}/${guide.fieldIndex} · model: ${modelName()}`);
 });
 
-// Keep the process honest during local development.
 process.on('unhandledRejection', (error) => {
   console.error('Unhandled rejection:', error);
 });
 
-// Ensure a run is not left in a transient state if the process is asked to stop.
 process.on('SIGTERM', () => {
   for (const run of listRuns()) {
     if (!['done', 'error'].includes(run.status)) {

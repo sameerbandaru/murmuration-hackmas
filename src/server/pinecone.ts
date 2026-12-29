@@ -18,13 +18,27 @@ export class PineconeError extends Error {
   }
 }
 
-interface PineconeResponse<T> {
-  data: T;
-  usage?: unknown;
+export interface PineconeOptions {
+  indexName?: string;
+  namespace?: string;
 }
 
+const DEFAULT_SCHEMA = {
+  fields: {
+    text: {
+      type: 'string',
+      full_text_search: { language: 'en', stemming: true },
+      embed: { model: 'llama-text-embed-v2' },
+    },
+    title: {
+      type: 'string',
+      full_text_search: { language: 'en', stemming: true },
+    },
+  },
+};
+
 /**
- * A small Documents API client that works in both modes:
+ * Pinecone Documents API client that works in both modes:
  * - direct: api.pinecone.io + the index host returned by describe
  * - connector: the Sprite gateway, which resolves /indexes/:name to the index host
  *
@@ -34,21 +48,28 @@ export class PineconeMemory {
   private readonly mode = pineconeMode();
   private readonly gateway = process.env.PINECONE_GATEWAY_URL?.replace(/\/$/, '');
   private readonly apiKey = process.env.PINECONE_API_KEY;
-  private indexHost?: string;
-  private ready?: Promise<void>;
+  private readonly indexName: string;
+  private readonly namespace: string;
+  private readonly hosts = new Map<string, string>();
+  private readonly ready = new Map<string, Promise<void>>();
   reads = 0;
   writes = 0;
+
+  constructor(options: PineconeOptions = {}) {
+    this.indexName = options.indexName || INDEX_NAME;
+    this.namespace = options.namespace || NAMESPACE;
+  }
 
   get configured(): boolean {
     return this.mode !== 'none';
   }
 
-  get indexName(): string {
-    return INDEX_NAME;
+  get index(): string {
+    return this.indexName;
   }
 
-  get namespace(): string {
-    return NAMESPACE;
+  get namespaceName(): string {
+    return this.namespace;
   }
 
   private controlUrl(path: string): string {
@@ -56,12 +77,13 @@ export class PineconeMemory {
     return `${base}${path}`;
   }
 
-  private async dataUrl(path: string): Promise<string> {
+  private dataUrl(indexName: string, path: string): string {
     if (this.mode === 'connector') {
-      return `${this.gateway}/indexes/${encodeURIComponent(INDEX_NAME)}${path}`;
+      return `${this.gateway}/indexes/${encodeURIComponent(indexName)}${path}`;
     }
-    await this.ensureIndex();
-    return `${this.indexHost}${path}`;
+    const host = this.hosts.get(indexName);
+    if (!host) throw new PineconeError(`Index ${indexName} host is not known yet`);
+    return `${host}${path}`;
   }
 
   private async request<T>(url: string, init: RequestInit = {}): Promise<T> {
@@ -84,60 +106,58 @@ export class PineconeMemory {
     return await response.json() as T;
   }
 
-  async ensureIndex(): Promise<void> {
+  async describeIndex(indexName = this.indexName): Promise<any> {
+    return this.request<any>(this.controlUrl(`/indexes/${encodeURIComponent(indexName)}`));
+  }
+
+  private isReady(described: any): boolean {
+    const state = described.status?.state || described.status?.ready;
+    return state === 'Ready' || state === 'ready' || state === true || described.status?.ready === true;
+  }
+
+  async ensureIndexNamed(indexName: string, schema: Record<string, unknown> = DEFAULT_SCHEMA): Promise<void> {
     if (!this.configured) throw new PineconeError('Pinecone is not configured');
-    if (this.ready) return this.ready;
-    this.ready = (async () => {
+    const existing = this.ready.get(indexName);
+    if (existing) return existing;
+    const promise = (async () => {
       const listed = await this.request<any>(this.controlUrl('/indexes'));
       const indexes = Array.isArray(listed) ? listed : listed.indexes || [];
-      let index = indexes.find((item: any) =>
-        (typeof item === 'string' ? item : item.name) === INDEX_NAME
-      );
-
-      if (!index) {
+      const found = indexes.some((item: any) => (typeof item === 'string' ? item : item.name) === indexName);
+      if (!found) {
         try {
           await this.request<any>(this.controlUrl('/indexes'), {
             method: 'POST',
-            body: JSON.stringify({
-              name: INDEX_NAME,
-              schema: {
-                fields: {
-                  text: {
-                    type: 'string',
-                    full_text_search: { language: 'en', stemming: true },
-                    embed: { model: 'llama-text-embed-v2' },
-                  },
-                  title: {
-                    type: 'string',
-                    full_text_search: { language: 'en', stemming: true },
-                  },
-                },
-              },
-            }),
+            body: JSON.stringify({ name: indexName, schema }),
           });
         } catch (error) {
           if (!(error instanceof PineconeError && error.status === 409)) throw error;
         }
       }
 
-      for (let attempt = 0; attempt < 45; attempt++) {
-        const described = await this.request<any>(
-          this.controlUrl(`/indexes/${encodeURIComponent(INDEX_NAME)}`)
-        );
-        const state = described.status?.state || described.status?.ready;
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const described = await this.describeIndex(indexName);
         const host = described.host || described.status?.host;
-        this.indexHost = host ? (host.startsWith('http') ? host : `https://${host}`) : undefined;
-        if ((state === 'Ready' || state === 'ready' || state === true || described.status?.ready === true) && this.indexHost) {
-          return;
+        if (host) {
+          this.hosts.set(indexName, host.startsWith('http') ? host : `https://${host}`);
         }
-        if (this.mode === 'connector' && (state === 'Ready' || state === 'ready' || described.status?.ready === true)) {
+        if (this.isReady(described) && (this.mode === 'connector' || this.hosts.get(indexName))) {
           return;
         }
         await new Promise((resolve) => setTimeout(resolve, 1000));
       }
-      throw new PineconeError('Pinecone index did not become ready in time');
+      throw new PineconeError(`Pinecone index ${indexName} did not become ready in time`);
     })();
-    return this.ready;
+    this.ready.set(indexName, promise);
+    try {
+      await promise;
+    } catch (error) {
+      this.ready.delete(indexName);
+      throw error;
+    }
+  }
+
+  async ensureIndex(): Promise<void> {
+    return this.ensureIndexNamed(this.indexName, DEFAULT_SCHEMA);
   }
 
   private traceToDocument(trace: Trace, question: string): Record<string, unknown> {
@@ -158,14 +178,34 @@ export class PineconeMemory {
     };
   }
 
+  async upsertDocuments(indexName: string, namespace: string, documents: Array<Record<string, unknown>>): Promise<number> {
+    let count = 0;
+    for (let i = 0; i < documents.length; i += 96) {
+      const batch = documents.slice(i, i + 96);
+      const url = this.dataUrl(indexName, `/namespaces/${encodeURIComponent(namespace)}/documents/upsert`);
+      let lastError: unknown;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try {
+          await this.request(url, { method: 'POST', body: JSON.stringify({ documents: batch }) });
+          lastError = undefined;
+          break;
+        } catch (error) {
+          lastError = error;
+          const status = error instanceof PineconeError ? error.status : undefined;
+          if (!(status === 502 || status === 503 || status === 429 || status === 500)) break;
+          await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
+        }
+      }
+      if (lastError) throw lastError;
+      count += batch.length;
+    }
+    return count;
+  }
+
   async upsertTraces(traces: Trace[], question: string): Promise<void> {
     if (!traces.length) return;
     await this.ensureIndex();
-    const url = await this.dataUrl(`/namespaces/${encodeURIComponent(NAMESPACE)}/documents/upsert`);
-    await this.request(url, {
-      method: 'POST',
-      body: JSON.stringify({ documents: traces.map((trace) => this.traceToDocument(trace, question)) }),
-    });
+    await this.upsertDocuments(this.indexName, this.namespace, traces.map((trace) => this.traceToDocument(trace, question)));
     this.writes += traces.length;
   }
 
@@ -174,7 +214,7 @@ export class PineconeMemory {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       try {
-        const url = await this.dataUrl(`/namespaces/${encodeURIComponent(NAMESPACE)}/documents/fetch`);
+        const url = this.dataUrl(this.indexName, `/namespaces/${encodeURIComponent(this.namespace)}/documents/fetch`);
         const result = await this.request<any>(url, {
           method: 'POST',
           body: JSON.stringify({ ids, include_fields: ['title'] }),
@@ -187,6 +227,11 @@ export class PineconeMemory {
       }
       await new Promise((resolve) => setTimeout(resolve, 900));
     }
+  }
+
+  async searchRaw(indexName: string, namespace: string, body: Record<string, unknown>): Promise<any> {
+    const url = this.dataUrl(indexName, `/namespaces/${encodeURIComponent(namespace)}/documents/search`);
+    return this.request<any>(url, { method: 'POST', body: JSON.stringify(body) });
   }
 
   async search(options: {
@@ -202,19 +247,15 @@ export class PineconeMemory {
         ? { run_id: { $ne: options.excludeRunId } }
         : undefined;
 
-    const url = await this.dataUrl(`/namespaces/${encodeURIComponent(NAMESPACE)}/documents/search`);
-    const result = await this.request<any>(url, {
-      method: 'POST',
-      body: JSON.stringify({
-        score_by: [
-          { type: 'embed', fields: ['text'], query: options.query, alias: 'semantic' },
-          { type: 'text', fields: ['text', 'title'], query: options.query, alias: 'lexical' },
-        ],
-        fusion: { type: 'rrf', rank_constant: 60, include_scores: true },
-        top_k: options.topK || 10,
-        include_fields: ['*'],
-        ...(filter ? { filter } : {}),
-      }),
+    const result = await this.searchRaw(this.indexName, this.namespace, {
+      score_by: [
+        { type: 'embed', fields: ['text'], query: options.query, alias: 'semantic' },
+        { type: 'text', fields: ['text', 'title'], query: options.query, alias: 'lexical' },
+      ],
+      fusion: { type: 'rrf', rank_constant: 60, include_scores: true },
+      top_k: options.topK || 10,
+      include_fields: ['*'],
+      ...(filter ? { filter } : {}),
     });
     this.reads++;
 
@@ -232,29 +273,33 @@ export class PineconeMemory {
     });
   }
 
-  async rerank(query: string, traces: Trace[], topN = 8): Promise<Array<{ id: string; score: number }>> {
-    if (!traces.length) return [];
+  async rerankDocs(query: string, docs: Array<{ id: string; text: string }>, topN = 8): Promise<Array<{ id: string; score: number }>> {
+    if (!docs.length) return [];
     const url = this.controlUrl('/rerank');
     const result = await this.request<any>(url, {
       method: 'POST',
       body: JSON.stringify({
         model: 'bge-reranker-v2-m3',
         query,
-        documents: traces.map((trace) => ({ id: trace.id, text: `${trace.title}\n${trace.text}` })),
-        top_n: Math.min(topN, traces.length),
+        documents: docs.map((doc) => ({ id: doc.id, text: doc.text })),
+        top_n: Math.min(topN, docs.length),
         return_documents: false,
         rank_fields: ['text'],
       }),
     });
     return (result.data || []).map((item: any) => ({
-      id: item.document?.id || traces[item.index]?.id,
+      id: item.document?.id || docs[item.index]?.id,
       score: item.score,
     })).filter((item: any) => item.id);
   }
 
+  async rerank(query: string, traces: Trace[], topN = 8): Promise<Array<{ id: string; score: number }>> {
+    return this.rerankDocs(query, traces.map((trace) => ({ id: trace.id, text: `${trace.title}\n${trace.text}` })), topN);
+  }
+
   async deleteRun(runId: string): Promise<void> {
     await this.ensureIndex();
-    const url = await this.dataUrl(`/namespaces/${encodeURIComponent(NAMESPACE)}/documents/delete`);
+    const url = this.dataUrl(this.indexName, `/namespaces/${encodeURIComponent(this.namespace)}/documents/delete`);
     await this.request(url, {
       method: 'POST',
       body: JSON.stringify({ filter: { run_id: { $eq: runId } } }),

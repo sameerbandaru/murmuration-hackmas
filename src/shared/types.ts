@@ -10,12 +10,33 @@ export type RunStatus =
   | 'done'
   | 'error';
 
+export interface SourceAudio {
+  url: string;
+  title?: string;
+  credit?: string;
+  license?: string;
+  pageUrl?: string;
+}
+
+export interface SourceRanks {
+  lexical?: number | null;
+  semantic?: number | null;
+  gemini?: number | null;
+  audio?: number | null;
+  rerank?: number | null;
+  rrf?: number;
+}
+
 export interface Source {
   id: string;
   title: string;
   url?: string;
   text: string;
-  kind: 'web' | 'note' | 'demo';
+  kind: 'web' | 'note' | 'demo' | 'bird';
+  image?: string;
+  scientificName?: string;
+  audio?: SourceAudio[];
+  ranks?: SourceRanks;
 }
 
 export interface Trace {
@@ -40,6 +61,9 @@ export interface Citation {
   title: string;
   url?: string;
   quote?: string;
+  image?: string;
+  scientificName?: string;
+  audio?: SourceAudio[];
 }
 
 export interface AnswerPoint {
@@ -52,6 +76,21 @@ export interface Disagreement {
   traceIds: string[];
 }
 
+export interface Identification {
+  commonName: string;
+  scientificName: string;
+  image?: string;
+  wikipediaUrl?: string;
+  audio?: SourceAudio[];
+  confidence: number;
+  alternatives: Array<{
+    commonName: string;
+    scientificName?: string;
+    reason: string;
+    image?: string;
+  }>;
+}
+
 export interface Answer {
   summary: string;
   points: AnswerPoint[];
@@ -59,6 +98,7 @@ export interface Answer {
   confidence: number;
   citations: Citation[];
   memoryNote?: string;
+  identification?: Identification;
 }
 
 export interface RunStats {
@@ -66,6 +106,8 @@ export interface RunStats {
   pineconeWrites: number;
   recalledMemories: number;
   agents: number;
+  birdCandidates?: number;
+  reranked?: number;
 }
 
 export interface Run {
@@ -79,6 +121,7 @@ export interface Run {
   answer?: Answer;
   stats: RunStats;
   error?: string;
+  audioUrl?: string;
 }
 
 export interface MemoryHit {
@@ -87,6 +130,20 @@ export interface MemoryHit {
   semanticRank: number | null;
   lexicalRank: number | null;
   fields: Record<string, unknown>;
+}
+
+export interface BirdCandidate {
+  species_key: string;
+  common_name: string;
+  scientific_name: string;
+  image?: string;
+  wikipedia_url?: string;
+  text: string;
+  audio?: SourceAudio[];
+  ranks: SourceRanks;
+  score: number;
+  rerankScore?: number;
+  matchedAudio?: SourceAudio;
 }
 
 export interface RunEvent {
@@ -99,17 +156,17 @@ export interface RunEvent {
 export const AGENTS: Record<AgentId, { name: string; role: string; color: string }> = {
   scout: {
     name: 'Scout',
-    role: 'Finds the strongest evidence and useful prior memories.',
+    role: 'Reads the field marks and audio signal, and argues for the strongest match.',
     color: '#d7ff64',
   },
   skeptic: {
     name: 'Skeptic',
-    role: 'Hunts for counterevidence, ambiguity, and unsupported leaps.',
+    role: 'Hunts for confusion species, weak field marks, and counterevidence.',
     color: '#ff8a66',
   },
   weaver: {
     name: 'Weaver',
-    role: 'Connects findings across sources and earlier flights.',
+    role: 'Connects habitat, range, season, and your past sightings in Pinecone.',
     color: '#80cfff',
   },
 };
