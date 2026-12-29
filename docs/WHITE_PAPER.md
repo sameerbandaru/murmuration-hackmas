@@ -1,4 +1,4 @@
-# Murmuration: a backyard-birding flock on one Fly Sprite
+# Murmuration: a backyard-birding flock across two Fly Sprites
 
 ## Problem
 
@@ -6,22 +6,22 @@ Bird identification tools usually return one confident name from a single model 
 
 ## Design
 
-Murmuration runs as one web app on a Fly Sprite. A visitor describes a bird, uploads a recording, attaches a photo, or records a voice note. Three agents then work over a curated field guide and a shared memory before an editor writes a cited field note.
+Murmuration runs as a web app on Fly Sprites. A visitor describes a bird, uploads a recording, attaches a photo, or records a voice note. Three agents then work over a curated field guide and a shared memory before an editor writes a cited field note. Speech runs on a second Sprite so the voice path can wake, fail, and scale on its own.
 
 The design has four parts:
 
 1. **A multimodal field guide in Pinecone.** One index uses hosted hybrid search, combining BM25 full-text and `llama-text-embed-v2` embeddings with reciprocal rank fusion. A second index stores Gemini Embedding 2 vectors for species text, bird recordings, and reference photos. A shared reranker scores the top candidates. The app blends the rerank score with retrieval consensus so a species that leads every Pinecone signal is not dropped by one noisy rerank result.
 2. **A shared working memory in Pinecone.** Scout, Skeptic, and Weaver write atomic, source-linked traces to a memory index. They then query the same memory with hybrid semantic and full-text search and respond to another agent's trace. The editor preserves disagreements instead of forcing a single voice.
 3. **A personal yard.** Anonymous flights use the shared `yard` namespace. Signed-in WorkOS users get their own `yard-<user>` namespace. Earlier Box field notes are read back into new flights, so a new observation can build on the last one.
-4. **Voice and archive.** Deepgram transcribes voice notes, reads the finished field note aloud, and voices a short yard briefing built from Box notes and Pinecone memories. Box stores the Markdown field note, species photo, and recording, and each uploaded file is downloaded back and checked with SHA-256.
+4. **Voice on a second Sprite and archive in Box.** A dedicated `murmuration-voice` Sprite holds only the Deepgram connector and is reachable from the main Sprite through a service grant. It transcribes hands-free voice field notes, reads the finished field note aloud, voices a yard briefing built from Box notes and Pinecone memories, and compiles Flock Radio, a four-voice audio debate between Scout, Skeptic, Weaver, and the editor. Box stores the Markdown field note, species photo, and recording, and each uploaded file is downloaded back and checked with SHA-256.
 
 ## Connector boundaries
 
-Every provider credential lives in a Fly Sprites connector. The Sprite process environment contains no raw provider keys, which `/api/proof` reports live. The six connectors are Pinecone, Deepgram, Box, OpenGateway (OpenAI-compatible models), Gemini Embedding 2, and WorkOS.
+Every provider credential lives in a Fly Sprites connector. The Sprite process environment contains no raw provider keys, which `/api/proof` reports live. The six connectors are Pinecone, Deepgram, Box, OpenGateway (OpenAI-compatible models), Gemini Embedding 2, and WorkOS. Deepgram is isolated on the second Sprite so speech workloads and the main reasoning workload can sleep, wake, and fail independently.
 
 ## Evaluation
 
-`scripts/verify_live.mjs` runs checks against the deployed Sprite and writes [VERIFICATION.md](VERIFICATION.md) and [verification.json](verification.json). The latest run passes 25 of 25 checks.
+`scripts/verify_live.mjs` runs checks against the deployed Sprites and writes [VERIFICATION.md](VERIFICATION.md) and [verification.json](verification.json). The latest run passes 27 of 27 checks.
 
 Retrieval benchmark results from that run:
 

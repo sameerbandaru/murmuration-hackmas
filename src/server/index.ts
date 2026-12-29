@@ -21,6 +21,14 @@ import { runFlock } from './flock.js';
 import { altModelName, generateJSON, jsonOnly, modelName } from './llm.js';
 import { PineconeMemory, pineconeMode } from './pinecone.js';
 import { createRun, getRun, listRuns, loadRuns, removeRun, subscribe, touch } from './runStore.js';
+import {
+  deepgramConfigured,
+  speakText,
+  synthesizeRadio,
+  transcribeAudio,
+  voiceSpriteConfigured,
+  voiceSpriteHealth,
+} from './voice.js';
 import type { Run } from '../shared/types.js';
 
 await loadRuns();
@@ -40,9 +48,6 @@ const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const DEEPGRAM_GATEWAY = process.env.DEEPGRAM_GATEWAY_URL?.replace(/\/$/, '');
-const deepgramConfigured = () => !!DEEPGRAM_GATEWAY;
-
 function findDemoAudio(): string | null {
   const candidates = [
     path.join(process.cwd(), 'dist', 'client', 'birds', 'audio', 'demo_cardinal.mp3'),
@@ -57,37 +62,6 @@ function findDemoImage(): string | null {
     path.join(process.cwd(), 'src', 'client', 'public', 'birds', 'img', 'northern_cardinal.jpg'),
   ];
   return candidates.find((candidate) => existsSync(candidate)) || null;
-}
-
-async function transcribeAudio(audioBase64: string, mimeType: string): Promise<string> {
-  if (!DEEPGRAM_GATEWAY) throw new Error('Deepgram connector is not configured');
-  const bytes = Buffer.from(audioBase64, 'base64');
-  const response = await fetch(`${DEEPGRAM_GATEWAY}/v1/listen?model=nova-3&smart_format=true&punctuate=true`, {
-    method: 'POST',
-    headers: { 'Content-Type': mimeType || 'audio/webm' },
-    body: bytes,
-    signal: AbortSignal.timeout(60_000),
-  });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`Deepgram listen ${response.status}: ${text.slice(0, 300)}`);
-  const data = JSON.parse(text) as any;
-  return data.results?.channels?.[0]?.alternatives?.[0]?.transcript || '';
-}
-
-async function speakText(text: string): Promise<{ bytes: Buffer; contentType: string }> {
-  if (!DEEPGRAM_GATEWAY) throw new Error('Deepgram connector is not configured');
-  const response = await fetch(`${DEEPGRAM_GATEWAY}/v1/speak?model=aura-2-thalia-en&encoding=mp3`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: text.slice(0, 1800) }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Deepgram speak ${response.status}: ${body.slice(0, 300)}`);
-  }
-  const bytes = Buffer.from(await response.arrayBuffer());
-  return { bytes, contentType: response.headers.get('content-type') || 'audio/mpeg' };
 }
 
 function requestMemory(c: any): PineconeMemory {
@@ -143,12 +117,13 @@ app.get('/api/health', (c) => c.json({
   fieldIndex: guide.fieldIndex,
   gemini: geminiConfigured(),
   deepgram: deepgramConfigured(),
+  voiceSprite: voiceSpriteConfigured(),
   box: boxConfigured(),
   workos: workosConfigured(),
   corpusSpecies: loadSpecies().length,
 }));
 
-app.get('/api/proof', (c) => {
+app.get('/api/proof', async (c) => {
   const secretPattern = /(API_KEY|APIKEY|TOKEN|SECRET|PASSWORD)$/i;
   const rawKeysInEnv = Object.keys(process.env).filter((key) => secretPattern.test(key));
   const corpus = loadCorpus();
@@ -175,6 +150,7 @@ app.get('/api/proof', (c) => {
       workos: workosConfigured(),
     },
     auth: workosConfigured() ? 'WorkOS AuthKit with PKCE and signed session cookie' : 'not configured',
+    voiceSprite: await voiceSpriteHealth(),
     rawKeysInEnv,
     zeroRawKeys: rawKeysInEnv.length === 0,
     corpus: {
@@ -329,6 +305,49 @@ app.post('/api/speak', async (c) => {
     });
   } catch (error) {
     return c.json({ error: error instanceof Error ? error.message : 'Speech failed' }, 500);
+  }
+});
+
+const radioCache = new Map<string, { at: number; payload: unknown }>();
+
+app.post('/api/runs/:id/radio', async (c) => {
+  const run = getRun(c.req.param('id'));
+  if (!run) return c.json({ error: 'Run not found' }, 404);
+  if (!run.answer) return c.json({ error: 'Field note is not ready yet' }, 400);
+  const cached = radioCache.get(run.id);
+  if (cached && Date.now() - cached.at < 10 * 60 * 1000) return c.json(cached.payload);
+  try {
+    const id = run.answer.identification;
+    const traces = run.traces.filter((trace) => !trace.id.startsWith('recall_'));
+    const pick = (agent: string, kind?: string) => {
+      const forAgent = traces.filter((trace) => trace.agent === agent);
+      const pool = kind ? forAgent.filter((trace) => trace.kind === kind) : forAgent;
+      return [...(pool.length ? pool : forAgent)].sort((a, b) => b.confidence - a.confidence)[0];
+    };
+    const scout = pick('scout');
+    const skeptic = pick('skeptic', 'challenge') || pick('skeptic');
+    const weaver = pick('weaver');
+    const segments = [
+      {
+        speaker: 'Editor', role: 'field note', voice: 'aura-2-thalia-en',
+        text: `${id?.commonName || 'Flock field note'}, ${Math.round(run.answer.confidence * 100)} percent confidence.`,
+      },
+      scout && { speaker: 'Scout', role: 'field marks', voice: 'aura-2-orpheus-en', text: `${scout.title}. ${scout.text}`.slice(0, 430) },
+      skeptic && { speaker: 'Skeptic', role: 'confusion species', voice: 'aura-2-asteria-en', text: `${skeptic.title}. ${skeptic.text}`.slice(0, 430) },
+      weaver && { speaker: 'Weaver', role: 'habitat and memory', voice: 'aura-2-zeus-en', text: `${weaver.title}. ${weaver.text}`.slice(0, 430) },
+      { speaker: 'Editor', role: 'summary', voice: 'aura-2-thalia-en', text: run.answer.summary.slice(0, 520) },
+    ].filter(Boolean) as Array<{ speaker: string; role: string; voice: string; text: string }>;
+    const voiced = await synthesizeRadio(segments);
+    const payload = {
+      runId: run.id,
+      species: id?.commonName || null,
+      voiceSprite: voiceSpriteConfigured(),
+      segments: voiced,
+    };
+    radioCache.set(run.id, { at: Date.now(), payload });
+    return c.json(payload);
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : 'Flock radio failed' }, 500);
   }
 });
 

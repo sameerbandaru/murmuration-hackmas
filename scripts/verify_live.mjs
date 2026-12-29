@@ -56,6 +56,8 @@ async function main() {
   const loginResponse = await fetch(`${BASE}/api/auth/login`, { redirect: 'manual' });
   const loginLocation = loginResponse.headers.get('location') || '';
   record('WorkOS sign-in redirect', loginResponse.status === 302 && loginLocation.includes('/user_management/authorize'), `status=${loginResponse.status}`);
+  record('Voice Sprite reachable through service grant', proof.body.voiceSprite?.configured === true && proof.body.voiceSprite?.ok === true,
+    `${proof.body.voiceSprite?.sprite || 'voice'} at ${proof.body.voiceSprite?.url || 'n/a'}`);
 
   // retrieval benchmark: text descriptions, audio clips, photos, and combined multimodal
   const textCases = [
@@ -180,6 +182,17 @@ async function main() {
   const briefing = await jsonFetch('/api/briefing', { method: 'POST' });
   record('yard briefing uses Box and Pinecone', briefing.ok && briefing.body.text?.length > 40 && briefing.body.audioBase64?.length > 1000,
     `boxNotes=${briefing.body.sources?.boxNotes}, memories=${briefing.body.sources?.memories}, audioBytes=${briefing.body.audioBase64 ? Buffer.from(briefing.body.audioBase64, 'base64').length : 0}`);
+
+  const runsList = await jsonFetch('/api/runs');
+  const radioRun = (runsList.body || []).find((run) => run.status === 'done' && run.answer);
+  if (radioRun) {
+    const radio = await jsonFetch(`/api/runs/${radioRun.id}/radio`, { method: 'POST' });
+    const segments = radio.body.segments || [];
+    const voices = new Set(segments.map((segment) => segment.voice));
+    const audioOk = segments.length >= 4 && segments.every((segment) => segment.audioBase64 && Buffer.from(segment.audioBase64, 'base64').length > 2000);
+    record('Flock Radio synthesizes multiple voices', radio.ok && audioOk && voices.size >= 3,
+      `segments=${segments.length}, voices=${[...voices].join(', ')}, species=${radio.body.species}`);
+  }
 
   if (WITH_FLIGHT) {
     console.log('\nRunning end-to-end demo flight...');

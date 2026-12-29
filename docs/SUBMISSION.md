@@ -13,11 +13,11 @@ Murmuration is a backyard-birding agent on a Fly Sprite: describe a bird, drop i
 
 ## Short description for the form
 
-Murmuration runs on one Fly Sprite with six live Sprites connectors and zero raw provider keys. Pinecone serves as both the field guide and the flock's memory. One index runs hosted hybrid search with BM25 and `llama-text-embed-v2`, a second stores Gemini Embedding 2 vectors for 50 species texts, 93 recordings, and 49 photos, and a third keeps source-linked agent traces and yard memories. Scout, Skeptic, and Weaver cross-examine each other through hybrid search and rerank, then leave a cited field note with alternatives and preserved disagreement. Deepgram transcribes voice notes, reads the field note aloud, and speaks a yard briefing built from Box notes and Pinecone memories. Box archives every field note, photo, and recording, verifies each upload with SHA-256, and feeds earlier notes back into new flights. WorkOS AuthKit sign-in gives each observer a personal yard memory, and every model, embedding, voice, storage, and identity call goes through a Sprite connector.
+Murmuration runs on two Fly Sprites with six live Sprites connectors and zero raw provider keys. The main Sprite runs retrieval, agents, Box, and WorkOS. A dedicated `murmuration-voice` Sprite holds only the Deepgram connector and is reached through a service grant. Pinecone serves as both the field guide and the flock's memory: one index runs hosted hybrid search with BM25 and `llama-text-embed-v2`, a second stores Gemini Embedding 2 vectors for 50 species texts, 93 recordings, and 49 photos, and a third keeps source-linked agent traces and yard memories. Scout, Skeptic, and Weaver cross-examine each other through hybrid search and rerank, then leave a cited field note with alternatives and preserved disagreement. Deepgram transcribes hands-free voice field notes, reads the field note aloud, speaks a yard briefing built from Box notes and Pinecone memories, and performs Flock Radio, a four-voice audio debate between the agents. Box archives every field note, photo, and recording, verifies each upload with SHA-256, and feeds earlier notes back into new flights. WorkOS AuthKit sign-in gives each observer a personal yard memory.
 
 ## Post copy
 
-> I built Murmuration for @flydotio Hackmas: describe a bird, drop in a recording, or add a photo, and three agents identify it using @pinecone as both the field guide and their shared memory. Hosted hybrid search, Gemini multimodal text/audio/photo vectors, and rerank feed a flock that argues through Pinecone memory and keeps its disagreement. @DeepgramAI transcribes voice notes, speaks the field note, and reads a yard briefing built from @Box journal notes, where every field note, photo, and recording is archived and hash-verified. @WorkOS sign-in keeps your own yard memory. Six live connectors, zero raw keys on the Sprite. [live link]
+> I built Murmuration for @flydotio Hackmas: describe a bird, drop in a recording, or add a photo, and three agents identify it using @pinecone as both the field guide and their shared memory. Hosted hybrid search, Gemini multimodal text/audio/photo vectors, and rerank feed a flock that argues through Pinecone memory and keeps its disagreement. @DeepgramAI runs on its own voice Sprite: tap Voice field note for a hands-free identify-and-read-back loop, hear a four-voice Flock Radio debate between Scout, Skeptic, Weaver, and the editor, and play a yard briefing built from @Box journal notes, where every field note, photo, and recording is archived and hash-verified. @WorkOS sign-in keeps your own yard memory. Two Sprites, six live connectors, zero raw keys. [live link]
 
 ## 60-second video script
 
@@ -28,7 +28,8 @@ Murmuration runs on one Fly Sprite with six live Sprites connectors and zero raw
 5. Open the **Proof** tab. Show six connectors connected and zero raw keys in the Sprite environment.
 6. Click **Hear yard briefing** on the landing page. Let Deepgram read the briefing built from Box notes and Pinecone memories.
 7. Press **Voice field note**, speak a bird description, and let Deepgram transcribe it, run the flock, and read the finished note aloud hands-free.
-8. Toggle **Ugly sweater** in the top bar for the holiday mode.
+8. Press **Hear the flock debate** to play Flock Radio, where Scout, Skeptic, Weaver, and the editor speak with four Deepgram voices from the dedicated voice Sprite.
+9. Toggle **Ugly sweater** in the top bar for the holiday mode.
 
 ## Reply to the Deepgram judge post
 

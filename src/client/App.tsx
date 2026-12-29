@@ -73,6 +73,7 @@ interface ProofData {
   zeroRawKeys: boolean;
   corpus: { species: number; speciesDocs: number; audioClips: number; photos: number };
   retrieval: { signals: string[]; fusion: string };
+  voiceSprite?: { configured: boolean; url?: string; ok?: boolean; role?: string; sprite?: string };
 }
 
 interface DemoInfo {
@@ -203,6 +204,10 @@ function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean
   const [speaking, setSpeaking] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const spokenRef = useRef(false);
+  const [radioBusy, setRadioBusy] = useState(false);
+  const [radioSegments, setRadioSegments] = useState<Array<{ speaker: string; role?: string; voice?: string; text: string; mime: string; audioBase64: string }>>([]);
+  const [radioIndex, setRadioIndex] = useState(-1);
+  const radioRef = useRef<HTMLAudioElement | null>(null);
 
   const speak = async () => {
     if (!run.answer || speaking) return;
@@ -233,6 +238,49 @@ function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean
       void speak();
     }
   }, [autoSpeak, run.answer]);
+
+  useEffect(() => {
+    radioRef.current?.pause();
+    setRadioSegments([]);
+    setRadioIndex(-1);
+  }, [run.id]);
+
+  const playRadio = async () => {
+    if (radioBusy) return;
+    if (radioIndex >= 0) {
+      radioRef.current?.pause();
+      setRadioIndex(-1);
+      return;
+    }
+    setRadioBusy(true);
+    try {
+      let segments = radioSegments;
+      if (!segments.length) {
+        const response = await fetch(`/api/runs/${run.id}/radio`, { method: 'POST' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Flock radio failed');
+        segments = data.segments || [];
+        setRadioSegments(segments);
+      }
+      audioRef.current?.pause();
+      let index = 0;
+      const playNext = () => {
+        if (index >= segments.length) { setRadioIndex(-1); return; }
+        const current = index;
+        setRadioIndex(current);
+        const audio = new Audio(`data:${segments[current].mime || 'audio/mpeg'};base64,${segments[current].audioBase64}`);
+        radioRef.current = audio;
+        audio.onended = () => { index += 1; playNext(); };
+        audio.onerror = () => setRadioIndex(-1);
+        audio.play().catch(() => setRadioIndex(-1));
+      };
+      playNext();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Flock radio failed');
+    } finally {
+      setRadioBusy(false);
+    }
+  };
 
   if (run.status === 'error') {
     return (
@@ -287,8 +335,23 @@ function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean
               <button className="speak-button" onClick={speak} disabled={speaking}>
                 {speaking ? <Loader2 className="spin" size={13} /> : <Volume2 size={13} />} Hear field note
               </button>
+              <button className="speak-button" onClick={playRadio} disabled={radioBusy}>
+                {radioBusy ? <Loader2 className="spin" size={13} /> : <Radio size={13} />} {radioIndex >= 0 ? 'Stop flock debate' : 'Hear the flock debate'}
+              </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {radioSegments.length > 0 && (
+        <div className="radio-script">
+          <span className="eyebrow"><Radio size={12} /> Flock radio · four Deepgram voices from the voice Sprite</span>
+          {radioSegments.map((segment, index) => (
+            <div className={`radio-line ${index === radioIndex ? 'active' : ''}`} key={index}>
+              <div><strong>{segment.speaker}</strong>{segment.role && <span>{segment.role}</span>}</div>
+              <p>{segment.text}</p>
+            </div>
+          ))}
         </div>
       )}
 
@@ -1089,6 +1152,9 @@ export default function App() {
                         <div><dt>Alternate model</dt><dd>{proof.runtime.altModel}</dd></div>
                         <div><dt>Memory index</dt><dd>{proof.runtime.memoryIndex} / {proof.runtime.memoryNamespace}</dd></div>
                         <div><dt>Field guide indexes</dt><dd>{proof.runtime.birdsIndex} + {proof.runtime.fieldIndex}</dd></div>
+                        {proof.voiceSprite?.configured && (
+                          <div><dt>Voice Sprite</dt><dd>{proof.voiceSprite.sprite || 'murmuration-voice'} · {proof.voiceSprite.ok ? 'connected' : 'unreachable'}</dd></div>
+                        )}
                       </dl>
                       <h3 className="proof-heading">Corpus and retrieval</h3>
                       <dl className="proof-list">
