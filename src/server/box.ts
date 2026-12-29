@@ -99,7 +99,7 @@ function localPublicFile(publicPath: string | undefined): string | null {
   return candidates.find((candidate) => existsSync(candidate)) || null;
 }
 
-function fieldNoteMarkdown(run: Run, answer: Answer): string {
+export function fieldNoteMarkdown(run: Run, answer: Answer): string {
   const id = answer.identification;
   const lines: string[] = [];
   lines.push(`# Murmuration Field Note${id ? ` — ${id.commonName}` : ''}`);
@@ -188,11 +188,11 @@ function fieldNoteMarkdown(run: Run, answer: Answer): string {
   return lines.join('\n');
 }
 
-function slug(value: string): string {
+export function slug(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'field-note';
 }
 
-function fileKind(name: string): BoxJournalEntry['kind'] {
+export function fileKind(name: string): BoxJournalEntry['kind'] {
   const lower = name.toLowerCase();
   if (lower.endsWith('.md')) return 'note';
   if (/\.(jpe?g|png|webp)$/.test(lower)) return 'photo';

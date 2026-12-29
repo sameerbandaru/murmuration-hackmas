@@ -115,7 +115,7 @@ function hitToTrace(hit: MemoryHit, runId: string): Trace {
   };
 }
 
-function validSourceIds(ids: string[], sources: Source[]): string[] {
+export function validSourceIds(ids: string[], sources: Source[]): string[] {
   const valid = new Set(sources.map((source) => source.id));
   return [...new Set(ids.filter((id) => valid.has(id)))];
 }
@@ -260,7 +260,7 @@ Return JSON:
     }));
 }
 
-function findSource(commonName: string, scientificName: string, sources: Source[]): Source | undefined {
+export function findSource(commonName: string, scientificName: string, sources: Source[]): Source | undefined {
   const cn = commonName.trim().toLowerCase();
   const sn = scientificName.trim().toLowerCase();
   return sources.find((source) => {
@@ -284,7 +284,7 @@ function toCitation(source: Source): Citation {
   };
 }
 
-function buildIdentification(
+export function buildIdentification(
   chosen: Source,
   alternatives: Array<{ commonName: string; reason: string }>,
   confidence: number,
