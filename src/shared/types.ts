@@ -100,6 +100,7 @@ export interface Answer {
   citations: Citation[];
   memoryNote?: string;
   identification?: Identification;
+  watchlistHit?: string | null;
 }
 
 export interface RunStats {
@@ -135,6 +136,7 @@ export interface Run {
   imageUrl?: string;
   box?: BoxArchive;
   observer?: { id: string; email: string; name: string };
+  watchlist?: string[];
 }
 
 export interface MemoryHit {

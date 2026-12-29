@@ -30,8 +30,9 @@ Murmuration runs on two Fly Sprites with six live Sprites connectors and zero ra
 7. Press **Voice field note**, speak a bird description, and let Deepgram transcribe it, run the flock, and read the finished note aloud hands-free.
 8. In the field note, ask a follow-up by voice, such as "How is this different from a cedar waxwing?" Deepgram transcribes the question, the editor answers from the note, and Deepgram speaks the reply.
 9. Press **Hear the flock debate** to play Flock Radio, where Scout, Skeptic, Weaver, and the editor speak with four Deepgram voices from the dedicated voice Sprite.
-10. Press **Copy link** to copy the field note permalink with its species title, confidence, summary, and photo preview.
-11. Toggle **Ugly sweater** in the top bar for the holiday mode.
+10. Add a target species in **Yard watchlist**, run a matching flight, and show the **Watchlist target spotted** badge.
+11. Press **Copy link** to copy the field note permalink with its species title, confidence, summary, and photo preview.
+12. Toggle **Ugly sweater** in the top bar for the holiday mode.
 
 ## Reply to the Deepgram judge post
 

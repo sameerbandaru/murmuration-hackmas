@@ -30,6 +30,7 @@ import {
   voiceSpriteHealth,
 } from './voice.js';
 import { injectShareMeta } from './share.js';
+import { WatchlistStore, watchlistScopeKey } from './watchlist.js';
 import { buildYardSummary, noveltyForRun, yardSummaryForRun } from './yard.js';
 import type { Run } from '../shared/types.js';
 
@@ -358,10 +359,11 @@ async function radioForRun(run: Run): Promise<any> {
       : novelty && novelty.count > 1
         ? `Sighting number ${novelty.count} in this yard.`
         : '';
+    const watchLine = run.answer!.watchlistHit ? ` Watchlist target spotted: ${run.answer!.watchlistHit}.` : '';
     const segments = [
       {
         speaker: 'Editor', role: 'field note', voice: 'aura-2-thalia-en',
-        text: `${id?.commonName || 'Flock field note'}, ${Math.round(run.answer!.confidence * 100)} percent confidence.${yardLine ? ` ${yardLine}` : ''}`,
+        text: `${id?.commonName || 'Flock field note'}, ${Math.round(run.answer!.confidence * 100)} percent confidence.${yardLine ? ` ${yardLine}` : ''}${watchLine}`,
       },
       scout && { speaker: 'Scout', role: 'field marks', voice: 'aura-2-orpheus-en', text: clipSpeech(`${scout.title}. ${scout.text}`, 190) },
       skeptic && { speaker: 'Skeptic', role: 'confusion species', voice: 'aura-2-asteria-en', text: clipSpeech(`${skeptic.title}. ${skeptic.text}`, 190) },
@@ -444,6 +446,42 @@ app.get('/api/yard', (c) => {
   return c.json(summary);
 });
 
+const watchlistStore = new WatchlistStore();
+
+function watchlistState(scopeKey: string, user: ReturnType<typeof getSessionUser>) {
+  const species = loadSpecies();
+  const byKey = new Map(species.map((item) => [item.key, item]));
+  const keys = watchlistStore.keys(scopeKey);
+  const targets = keys
+    .map((key) => byKey.get(key))
+    .filter(Boolean)
+    .map((item) => ({ key: item!.key, name: item!.name, sci: item!.sci, image: item!.image }));
+  return {
+    scope: user ? 'personal' : 'shared',
+    observerName: user?.name,
+    keys,
+    targets,
+    available: species.map((item) => ({ key: item.key, name: item.name })),
+  };
+}
+
+app.get('/api/watchlist', (c) => {
+  const user = getSessionUser(c);
+  return c.json(watchlistState(watchlistScopeKey(user), user));
+});
+
+app.post('/api/watchlist', async (c) => {
+  const user = getSessionUser(c);
+  const body = await c.req.json().catch(() => null) as any;
+  const speciesKey = typeof body?.speciesKey === 'string' ? body.speciesKey : '';
+  const watched = body?.watched !== false;
+  const species = loadSpecies().find((item) => item.key === speciesKey);
+  if (!species) return c.json({ error: 'Unknown species' }, 400);
+  const scopeKey = watchlistScopeKey(user);
+  watchlistStore.set(scopeKey, speciesKey, watched);
+  return c.json(watchlistState(scopeKey, user));
+});
+
 app.get('/api/runs', (c) => c.json(listRuns()));
 
 app.get('/api/runs/:id', (c) => {
@@ -515,9 +553,12 @@ app.post('/api/runs', async (c) => {
   const runMemory = requestMemory(c);
   const run: Run = createRun(input.question, []);
   if (user) run.observer = { id: user.id, email: user.email, name: user.name };
+  const watchKeys = watchlistStore.keys(watchlistScopeKey(user));
+  const watchNames = loadSpecies().filter((item) => watchKeys.includes(item.key)).map((item) => item.name);
+  if (watchNames.length) run.watchlist = watchNames;
   if (audioUrl) run.audioUrl = audioUrl;
   if (imageUrl) run.imageUrl = imageUrl;
-  if (audioUrl || imageUrl || user) touch(run);
+  if (audioUrl || imageUrl || user || watchNames.length) touch(run);
   void runFlock(run, runMemory, guide, { audioBase64, audioMime, imageBase64, imageMime }).then(() => {
     const finished = getRun(run.id);
     // pre-render the broadcast so the debate button plays instantly once the field note is read

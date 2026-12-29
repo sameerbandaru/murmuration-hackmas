@@ -16,6 +16,7 @@ import { archiveFieldNote, recentJournalNotes } from './box.js';
 import { generateJSON, jsonOnly } from './llm.js';
 import type { PineconeMemory } from './pinecone.js';
 import { publish, touch } from './runStore.js';
+import { watchlistHit } from './watchlist.js';
 
 const findingSchema = z.object({
   title: z.string().catch('Finding'),
@@ -171,6 +172,7 @@ Your specialty: ${profile.role}
 
 A person described a bird they saw or heard in their yard${run.audioUrl ? ' and attached a short recording of its sound' : ''}${run.imageUrl ? ' and attached a photo' : ''}.
 Their field note: "${run.question}"
+${run.watchlist?.length ? `The observer's yard watchlist targets: ${run.watchlist.join(', ')}. Note a target match only when the field marks support it.` : ''}
 
 Pinecone retrieved these candidate species from a curated North American bird field guide using BM25 full-text, hosted llama embeddings, Gemini multimodal embeddings (text, audio, photo), and bge reranking. The candidates are ordered by the retrieval pipeline — but the ordering is evidence, not a verdict.
 ${sourceDigest(sources.slice(0, 4))}
@@ -333,6 +335,7 @@ async function synthesize(
 
   const prompt = jsonOnly(`You are the editor of a flock of backyard-birding agents. Turn their traces into one useful field note that identifies the bird the person saw or heard.
 The person's field note: "${run.question}"
+${run.watchlist?.length ? `The observer's yard watchlist targets: ${run.watchlist.join(', ')}. If the chosen species is a target, mention it in memoryNote.` : ''}
 
 Candidate species retrieved from Pinecone (use ONLY these species; do not invent others):
 ${sources.map((source) => `[${source.id}] ${source.title}${source.ranks?.rerank ? ` (rerank #${source.ranks.rerank})` : ''}`).join('\n')}
@@ -529,6 +532,7 @@ export async function runFlock(
       });
       answer = fallbackAnswer(run, sources, allFindings, prior);
     }
+    answer.watchlistHit = watchlistHit(answer.identification?.commonName, run.watchlist);
     const usedSourceIds = [...new Set(answer.citations.map((citation) => citation.id))];
     const synthesisTrace: Trace = {
       id: `tr_${nanoid(10)}`,

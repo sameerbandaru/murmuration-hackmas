@@ -115,6 +115,14 @@ interface YardSummary {
   timeline: YardSighting[];
 }
 
+interface WatchlistState {
+  scope: 'personal' | 'shared';
+  observerName?: string;
+  keys: string[];
+  targets: Array<{ key: string; name: string; sci: string; image?: string }>;
+  available: Array<{ key: string; name: string }>;
+}
+
 const STATUS_COPY: Record<Run['status'], string> = {
   queued: 'Waking the Sprite',
   gathering: 'Searching the Pinecone field guide',
@@ -460,6 +468,11 @@ function AnswerPanel({ run, autoSpeak = false, yard }: { run: Run; autoSpeak?: b
                 <i /> {novelty.count === 1 ? `New to ${yardLabel}` : `${ordinal(novelty.count)} sighting in ${yardLabel}`} · first seen {formatDate(novelty.firstSeen)}
               </span>
             )}
+            {answer.watchlistHit && (
+              <span className="yard-novelty watchlist-hit">
+                <i /> Watchlist target spotted · {answer.watchlistHit}
+              </span>
+            )}
             {primaryAudio && (
               <div className="species-audio">
                 <audio controls src={primaryAudio.url} preload="none" />
@@ -650,6 +663,9 @@ export default function App() {
   const [sweater, setSweater] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
   const [yard, setYard] = useState<YardSummary | null>(null);
+  const [watchlist, setWatchlist] = useState<WatchlistState | null>(null);
+  const [watchlistPick, setWatchlistPick] = useState('');
+  const [watchlistBusy, setWatchlistBusy] = useState(false);
   const events = useRef<EventSource | null>(null);
   const briefingAudio = useRef<HTMLAudioElement | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -699,6 +715,18 @@ export default function App() {
       .then(setYard)
       .catch(() => null);
   }, [authUser?.id, doneRunId]);
+
+  useEffect(() => {
+    fetch('/api/watchlist')
+      .then((response) => response.ok ? response.json() : null)
+      .then((data: WatchlistState | null) => {
+        setWatchlist(data);
+        if (data?.available?.length) {
+          setWatchlistPick((current) => current || data.available.find((item) => !data.keys.includes(item.key))?.key || data.available[0].key);
+        }
+      })
+      .catch(() => null);
+  }, [authUser?.id]);
 
   useEffect(() => {
     if (!isActive(run)) return;
@@ -936,6 +964,27 @@ export default function App() {
     }
   };
 
+  const updateWatchlist = async (speciesKey: string, watched: boolean) => {
+    if (watchlistBusy) return;
+    setWatchlistBusy(true);
+    try {
+      const response = await fetch('/api/watchlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ speciesKey, watched }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Watchlist update failed');
+      setWatchlist(data);
+      const next = data.available?.find((item: { key: string }) => !data.keys.includes(item.key));
+      if (next) setWatchlistPick(next.key);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Watchlist update failed');
+    } finally {
+      setWatchlistBusy(false);
+    }
+  };
+
   const openTab = (next: 'log' | 'memory' | 'journal' | 'proof') => {
     setTab(next);
     if (next === 'journal') void loadJournal();
@@ -1120,6 +1169,39 @@ export default function App() {
                 <span>3 agents · 2 Sprites · 6 connectors</span>
               </div>
             </div>
+
+            {watchlist && (
+              <div className="watchlist-box">
+                <div className="watchlist-head">
+                  <div>
+                    <strong><Sparkles size={14} /> {watchlist.scope === 'personal' ? `${watchlist.observerName ? `${watchlist.observerName}'s` : 'Your'} watchlist` : 'Shared yard watchlist'}</strong>
+                    <p>Name a target species. The flock flags it when a flight matches, and Flock Radio announces it.</p>
+                  </div>
+                  <span className="watchlist-count">{watchlist.targets.length} {watchlist.targets.length === 1 ? 'target' : 'targets'}</span>
+                </div>
+                {watchlist.targets.length > 0 && (
+                  <div className="watchlist-targets">
+                    {watchlist.targets.map((target) => (
+                      <span className="watchlist-chip" key={target.key}>
+                        {target.image && <img src={target.image} alt="" />}
+                        {target.name}
+                        <button onClick={() => updateWatchlist(target.key, false)} disabled={watchlistBusy} aria-label={`Remove ${target.name} from watchlist`}>×</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="watchlist-add">
+                  <select value={watchlistPick} onChange={(event) => setWatchlistPick(event.target.value)} disabled={watchlistBusy || !watchlist.available.length}>
+                    {watchlist.available.map((item) => (
+                      <option key={item.key} value={item.key}>{item.name}{watchlist.keys.includes(item.key) ? ' (watching)' : ''}</option>
+                    ))}
+                  </select>
+                  <button onClick={() => watchlistPick && updateWatchlist(watchlistPick, true)} disabled={watchlistBusy || !watchlistPick || watchlist.keys.includes(watchlistPick)}>
+                    {watchlistBusy ? <Loader2 className="spin" size={14} /> : <Plus size={14} />} Add target
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="briefing-box">
               <div>

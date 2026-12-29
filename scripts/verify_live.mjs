@@ -223,6 +223,34 @@ async function main() {
       `heard="${followUp.body.question}", answerChars=${followUp.body.answer?.length}, audioBytes=${followUp.body.audioBase64 ? Buffer.from(followUp.body.audioBase64, 'base64').length : 0}`);
   }
 
+  const watchBefore = await jsonFetch('/api/watchlist');
+  const originalWatchKeys = watchBefore.body.keys || [];
+  const probe = (watchBefore.body.available || []).find((item) => !originalWatchKeys.includes(item.key));
+  let watchApiOk = false;
+  if (probe) {
+    const added = await jsonFetch('/api/watchlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speciesKey: probe.key, watched: true }),
+    });
+    const removed = await jsonFetch('/api/watchlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speciesKey: probe.key, watched: false }),
+    });
+    watchApiOk = added.body.keys?.includes(probe.key) && !removed.body.keys?.includes(probe.key);
+  }
+  record('yard watchlist adds and removes target species',
+    watchBefore.ok && !!probe && watchApiOk,
+    `scope=${watchBefore.body.scope}, probe=${probe?.name}, targets=${originalWatchKeys.length}`);
+
+  const cardinalKey = 'northern_cardinal';
+  const cardinalWasWatched = originalWatchKeys.includes(cardinalKey);
+  if (WITH_FLIGHT && !cardinalWasWatched) {
+    await jsonFetch('/api/watchlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speciesKey: cardinalKey, watched: true }),
+    });
+  }
+
   if (WITH_FLIGHT) {
     console.log('\nRunning end-to-end demo flight...');
     const created = await jsonFetch('/api/runs', {
@@ -250,12 +278,20 @@ async function main() {
       boxVerified: final?.box?.verified === true,
       boxFiles: final?.box?.files?.length ?? 0,
       boxNoteSha256: final?.box?.noteSha256 || null,
+      watchlistHit: final?.answer?.watchlistHit || null,
       stats: final?.stats || null,
     };
     results.flight = flight;
     record('demo flight completes', flight.status === 'done', `${flight.seconds}s, species=${flight.species}, confidence=${flight.confidence}`);
     record('demo flight identifies Northern cardinal', normalize(flight.species) === 'northern cardinal', String(flight.species));
     record('demo flight archives verified Box files', flight.boxVerified && flight.boxFiles >= 3, `files=${flight.boxFiles}, sha256=${flight.boxNoteSha256?.slice(0, 16)}`);
+    record('demo flight flags watchlist target', normalize(flight.watchlistHit) === 'northern cardinal', `watchlistHit=${flight.watchlistHit}`);
+    if (!cardinalWasWatched) {
+      await jsonFetch('/api/watchlist', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ speciesKey: cardinalKey, watched: false }),
+      });
+    }
   }
 
   const passed = results.checks.filter((c) => c.passed).length;

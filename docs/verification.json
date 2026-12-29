@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T21:48:42.722Z",
+  "generatedAt": "2026-12-29T23:44:05.760Z",
   "baseUrl": "https://murmuration-cak42.sprites.app",
   "checks": [
     {
@@ -30,7 +30,7 @@
     {
       "name": "proof endpoint",
       "passed": true,
-      "detail": "generatedAt=2026-12-29T21:48:46.988Z"
+      "detail": "generatedAt=2026-12-29T23:44:11.745Z"
     },
     {
       "name": "zero raw provider keys in Sprite env",
@@ -100,7 +100,7 @@
     {
       "name": "Deepgram speech synthesis",
       "passed": true,
-      "detail": "status=200, bytes=22608"
+      "detail": "status=200, bytes=21888"
     },
     {
       "name": "Deepgram voice roundtrip",
@@ -115,32 +115,37 @@
     {
       "name": "yard briefing uses Box and Pinecone",
       "passed": true,
-      "detail": "boxNotes=4, memories=6, audioBytes=218448"
+      "detail": "boxNotes=4, memories=6, audioBytes=162144"
     },
     {
       "name": "yard almanac aggregates first sightings and repeat visits",
       "passed": true,
-      "detail": "scope=shared, species=4, sightings=19, top=Northern cardinal x16"
+      "detail": "scope=shared, species=6, sightings=25, top=Northern cardinal x18"
     },
     {
       "name": "shareable field note has rich preview tags",
       "passed": true,
-      "detail": "url=/f/run_vX6GJWnpu5, title=\"Northern cardinal · Murmuration field note\""
+      "detail": "url=/f/run_QZlkXQcjRO, title=\"American goldfinch · Murmuration field note\""
     },
     {
       "name": "Flock Radio synthesizes multiple voices",
       "passed": true,
-      "detail": "segments=5, voices=aura-2-thalia-en, aura-2-orpheus-en, aura-2-asteria-en, aura-2-zeus-en, species=Northern cardinal"
+      "detail": "segments=5, voices=aura-2-thalia-en, aura-2-orpheus-en, aura-2-asteria-en, aura-2-zeus-en, species=American goldfinch"
     },
     {
       "name": "voice follow-up transcribes, answers, and speaks",
       "passed": true,
-      "detail": "heard=\"How is this different from a cedar waxwing?\", answerChars=484, audioBytes=167616"
+      "detail": "heard=\"How is this different from a cedar waxwing?\", answerChars=532, audioBytes=187056"
+    },
+    {
+      "name": "yard watchlist adds and removes target species",
+      "passed": true,
+      "detail": "scope=shared, probe=Northern cardinal, targets=0"
     },
     {
       "name": "demo flight completes",
       "passed": true,
-      "detail": "44s, species=Northern cardinal, confidence=0.93"
+      "detail": "37s, species=Northern cardinal, confidence=0.9"
     },
     {
       "name": "demo flight identifies Northern cardinal",
@@ -150,7 +155,12 @@
     {
       "name": "demo flight archives verified Box files",
       "passed": true,
-      "detail": "files=3, sha256=1ba6deb990f5e350"
+      "detail": "files=3, sha256=4ed84cf8da9bc15c"
+    },
+    {
+      "name": "demo flight flags watchlist target",
+      "passed": true,
+      "detail": "watchlistHit=Northern cardinal"
     }
   ],
   "retrieval": [
@@ -159,7 +169,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 1769,
+      "ms": 15288,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -171,7 +181,7 @@
       "expected": "Black-capped chickadee",
       "top1": true,
       "top3": true,
-      "ms": 1333,
+      "ms": 5428,
       "ranked": [
         "Black-capped chickadee",
         "Eastern phoebe",
@@ -183,7 +193,7 @@
       "expected": "Blue jay",
       "top1": true,
       "top3": true,
-      "ms": 5303,
+      "ms": 1658,
       "ranked": [
         "Blue jay",
         "Great blue heron",
@@ -195,7 +205,7 @@
       "expected": "Chipping sparrow",
       "top1": true,
       "top3": true,
-      "ms": 4216,
+      "ms": 2624,
       "ranked": [
         "Chipping sparrow",
         "Eastern phoebe",
@@ -207,7 +217,7 @@
       "expected": "American goldfinch",
       "top1": true,
       "top3": true,
-      "ms": 1149,
+      "ms": 3475,
       "ranked": [
         "American goldfinch",
         "American redstart",
@@ -219,7 +229,7 @@
       "expected": "Baltimore oriole",
       "top1": false,
       "top3": true,
-      "ms": 1291,
+      "ms": 2025,
       "ranked": [
         "Cedar waxwing",
         "Baltimore oriole",
@@ -231,7 +241,7 @@
       "expected": "Mourning dove",
       "top1": true,
       "top3": true,
-      "ms": 2089,
+      "ms": 1954,
       "ranked": [
         "Mourning dove",
         "Eastern phoebe",
@@ -243,7 +253,7 @@
       "expected": "Red-tailed hawk",
       "top1": true,
       "top3": true,
-      "ms": 1625,
+      "ms": 2555,
       "ranked": [
         "Red-tailed hawk",
         "Cooper's hawk",
@@ -255,7 +265,7 @@
       "expected": "American crow",
       "top1": true,
       "top3": true,
-      "ms": 1204,
+      "ms": 3069,
       "ranked": [
         "American crow",
         "Wild turkey",
@@ -267,7 +277,7 @@
       "expected": "Mallard",
       "top1": true,
       "top3": true,
-      "ms": 1161,
+      "ms": 2006,
       "ranked": [
         "Mallard",
         "Wood duck",
@@ -279,7 +289,7 @@
       "expected": "Ruby-throated hummingbird",
       "top1": true,
       "top3": true,
-      "ms": 1705,
+      "ms": 1944,
       "ranked": [
         "Ruby-throated hummingbird",
         "European starling",
@@ -291,7 +301,7 @@
       "expected": "Downy woodpecker",
       "top1": true,
       "top3": true,
-      "ms": 4306,
+      "ms": 1254,
       "ranked": [
         "Downy woodpecker",
         "Pileated woodpecker",
@@ -303,7 +313,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 1727,
+      "ms": 9641,
       "ranked": [
         "Northern cardinal",
         "American redstart",
@@ -315,7 +325,7 @@
       "expected": "Black-capped chickadee",
       "top1": true,
       "top3": true,
-      "ms": 992,
+      "ms": 4095,
       "ranked": [
         "Black-capped chickadee",
         "Eastern towhee",
@@ -327,7 +337,7 @@
       "expected": "Blue jay",
       "top1": true,
       "top3": true,
-      "ms": 928,
+      "ms": 3017,
       "ranked": [
         "Blue jay",
         "Common grackle",
@@ -339,7 +349,7 @@
       "expected": "American robin",
       "top1": true,
       "top3": true,
-      "ms": 1636,
+      "ms": 2922,
       "ranked": [
         "American robin",
         "Carolina wren",
@@ -351,7 +361,7 @@
       "expected": "American goldfinch",
       "top1": true,
       "top3": true,
-      "ms": 1076,
+      "ms": 1883,
       "ranked": [
         "American goldfinch",
         "House wren",
@@ -363,7 +373,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 1401,
+      "ms": 1920,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -375,7 +385,7 @@
       "expected": "Blue jay",
       "top1": true,
       "top3": true,
-      "ms": 1285,
+      "ms": 1880,
       "ranked": [
         "Blue jay",
         "Eastern bluebird",
@@ -387,7 +397,7 @@
       "expected": "Black-capped chickadee",
       "top1": true,
       "top3": true,
-      "ms": 1261,
+      "ms": 2691,
       "ranked": [
         "Black-capped chickadee",
         "Tufted titmouse",
@@ -399,7 +409,7 @@
       "expected": "American robin",
       "top1": true,
       "top3": true,
-      "ms": 1252,
+      "ms": 5877,
       "ranked": [
         "American robin",
         "Baltimore oriole",
@@ -411,7 +421,7 @@
       "expected": "American goldfinch",
       "top1": true,
       "top3": true,
-      "ms": 1555,
+      "ms": 1809,
       "ranked": [
         "American goldfinch",
         "Baltimore oriole",
@@ -423,7 +433,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 3843,
+      "ms": 11269,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -440,20 +450,21 @@
     }
   ],
   "flight": {
-    "id": "run_KuFOTvW2vh",
+    "id": "run_SuizZESHln",
     "status": "done",
-    "seconds": 44,
+    "seconds": 37,
     "species": "Northern cardinal",
-    "confidence": 0.93,
+    "confidence": 0.9,
     "traces": 21,
-    "citations": 2,
+    "citations": 3,
     "alternatives": 5,
     "disagreements": 2,
     "boxVerified": true,
     "boxFiles": 3,
-    "boxNoteSha256": "1ba6deb990f5e35005ba8427678cd05b3f0327473c07537771daa848b6f649d5",
+    "boxNoteSha256": "4ed84cf8da9bc15ce14b2edf5178b03e8f993ff8bb2546a0ccfc040fa48dd14b",
+    "watchlistHit": "Northern cardinal",
     "stats": {
-      "pineconeReads": 47,
+      "pineconeReads": 46,
       "pineconeWrites": 16,
       "recalledMemories": 5,
       "agents": 3,
@@ -461,8 +472,8 @@
     }
   },
   "summary": {
-    "passed": 30,
+    "passed": 32,
     "failed": 0,
-    "total": 30
+    "total": 32
   }
 }
