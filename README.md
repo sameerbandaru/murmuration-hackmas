@@ -23,7 +23,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 - **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory, and earlier Box field notes are read back into the flock's context.
 - **Spoken yard briefing:** one click combines recent Box field notes with Pinecone memories and reads a short update aloud through Deepgram.
 - **Hands-free voice field note:** one tap records a spoken description, Deepgram transcribes it, the flock starts immediately, and the finished field note is read aloud. Useful when your hands are full or when using a screen is hard.
-- **Flock Radio on a dedicated Voice Sprite:** a second Sprite (`murmuration-voice`) holds only the Deepgram connector and compiles a short audio debate with four Aura-2 voices: Scout, Skeptic, Weaver, and the editor. The main Sprite reaches it through a service grant, matching the multi-Sprite voice report idea from the Deepgram judge video.
+- **Flock Radio on a dedicated Voice Sprite:** a second Sprite (`murmuration-voice`) runs only Deepgram speech work and compiles a short audio debate with four Aura-2 voices: Scout, Skeptic, Weaver, and the editor. The main Sprite reaches it through a service grant, matching the multi-Sprite voice report idea from the Deepgram judge video.
 - **Ugly sweater mode:** the top bar toggle dresses the app in a knitted red, green, and gold theme for the holiday award.
 - **The UI exposes the retrieval layer:** per-signal ranks (BM25, hosted semantic, Gemini text, audio vector, rerank) are shown on every candidate and in the field-guide explorer.
 - **Six live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), Box (archives every field note, species photo, and recording, and reads earlier notes back into new flights), OpenGateway (OpenAI-compatible LLM), Gemini Embedding 2 (text/audio/photo vectors), and WorkOS (AuthKit sign-in with personal yard memory).
@@ -47,7 +47,7 @@ Browser (React + canvas boids + audio/voice input)
 Fly Sprite · Hono server · persistent run history
         │
         ├── Sprites connector → OpenGateway (DeepSeek v4.1 Flash, Amazon Ergo 1.0 fallback) — structured agent calls
-        ├── service grant → murmuration-voice Sprite (Deepgram connector only)
+        ├── service grant → murmuration-voice Sprite (Deepgram speech only)
         │                   Nova-3 voice notes, Aura-2 field note, yard briefing, four-voice Flock Radio
         ├── Sprites connector → Box — archives field note + photo + recording
         ├── Sprites connector → WorkOS — AuthKit sign-in and observer identity
@@ -74,7 +74,7 @@ Fly Sprite · Hono server · persistent run history
 
 | Partner | What it does in Murmuration | Where to verify |
 | --- | --- | --- |
-| **Fly.io Sprites** | Two Sprites: the main Sprite runs the Hono API and static app on port 8080 with durable disk history, and `murmuration-voice` holds only the Deepgram connector behind a service grant. Every provider call goes through a Sprite connector, and the process environment holds zero raw provider keys. | `/api/proof`, `scripts/verify_live.mjs`, Proof tab |
+| **Fly.io Sprites** | Two Sprites: the main Sprite runs the Hono API and static app on port 8080 with durable disk history, and `murmuration-voice` runs only Deepgram speech work behind a service grant. Every provider call goes through a Sprite connector, and the process environment holds zero raw provider keys. | `/api/proof`, `scripts/verify_live.mjs`, Proof tab |
 | **Pinecone** | Two field-guide indexes plus one memory index. `murmuration-birds` runs hosted hybrid search with BM25, `llama-text-embed-v2`, and RRF. `murmuration-field` stores Gemini Embedding 2 vectors for 50 species texts, 93 recordings, and 49 photos. `murmuration` stores flock traces and yard memories. `bge-reranker-v2-m3` reranks candidates and traces. | `/api/birds/search`, Pinecone memory and field guide tab, retrieval benchmark in [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 | **Gemini Embedding 2** | Produces 768-d text, audio, and photo vectors through a Custom API connector so all three modalities share one search space. | `POST /api/birds/search` with `query`, `audioBase64`, and `imageBase64` |
 | **Deepgram** | Nova-3 transcribes voice notes. Aura-2 reads the field note aloud, voices the yard briefing, and performs a four-voice Flock Radio debate. All Deepgram calls run on the dedicated `murmuration-voice` Sprite, reached through a service grant. | `POST /api/transcribe`, `POST /api/speak`, `POST /api/briefing`, `POST /api/runs/:id/radio` |
