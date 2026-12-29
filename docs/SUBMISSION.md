@@ -1,0 +1,30 @@
+# Hackmas submission pack
+
+## Links
+
+- Live demo: https://murmuration-cak42.sprites.app
+- Source: https://github.com/sameerbandaru/murmuration-hackmas
+- Verification: [docs/VERIFICATION.md](VERIFICATION.md)
+- Architecture: [docs/architecture.svg](architecture.svg)
+
+## One-liner
+
+Murmuration is a backyard-birding agent on a Fly Sprite: describe a bird, drop in a recording, or add a photo, and three agents identify it with a Pinecone field guide and a shared Pinecone memory that keeps their disagreement.
+
+## Short description for the form
+
+Murmuration runs on one Fly Sprite with five live Sprites connectors and zero raw provider keys. Pinecone serves as both the field guide and the flock's memory. One index runs hosted hybrid search with BM25 and `llama-text-embed-v2`, a second stores Gemini Embedding 2 vectors for 50 species texts, 93 recordings, and 49 photos, and a third keeps source-linked agent traces and yard memories. Scout, Skeptic, and Weaver cross-examine each other through hybrid search and rerank, then leave a cited field note with alternatives and preserved disagreement. Deepgram transcribes voice notes, reads the field note aloud, and speaks a yard briefing built from Box notes and Pinecone memories. Box archives every field note, photo, and recording, verifies each upload with SHA-256, and feeds earlier notes back into new flights.
+
+## Post copy
+
+> I built Murmuration for @flydotio Hackmas: describe a bird, drop in a recording, or add a photo, and three agents identify it using @pinecone as both the field guide and their shared memory. Hosted hybrid search, Gemini multimodal text/audio/photo vectors, and rerank feed a flock that argues through Pinecone memory and keeps its disagreement. @DeepgramAI transcribes voice notes, speaks the field note, and reads a yard briefing built from @Box journal notes, where every field note, photo, and recording is archived and hash-verified. Runs on a Sprite with zero raw keys. [live link]
+
+## 60-second video script
+
+1. Open the landing page. Point out the signature demo with the cardinal description, photo, and recording.
+2. Click **Fly the demo**. While it runs, show the three agent cards and the Pinecone read and write counters.
+3. Open **Pinecone memory and field guide**. Search a bird and show the per-signal ranks: BM25, hosted semantic, Gemini text, audio vector, photo vector, and rerank.
+4. Open the completed field note. Show the species card, recording credit, confidence, alternatives, kept disagreement, and the **Archived to Box** block with the verified SHA-256 badge.
+5. Open the **Proof** tab. Show five connectors connected and zero raw keys in the Sprite environment.
+6. Click **Hear yard briefing** on the landing page. Let Deepgram read the briefing built from Box notes and Pinecone memories.
+7. Toggle **Ugly sweater** in the top bar for the holiday mode.
