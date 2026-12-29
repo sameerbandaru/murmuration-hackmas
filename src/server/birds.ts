@@ -391,7 +391,17 @@ export class BirdGuide {
         }
         if (ranked.length) {
           const order = new Map(ranked.map((r, i) => [r.id, i + 1]));
-          list.sort((a, b) => (order.get(a.species_key) ?? 99) - (order.get(b.species_key) ?? 99));
+          const maxConsensus = Math.max(...list.map((c) => c.score)) || 1;
+          const maxRerank = Math.max(...list.map((c) => c.rerankScore ?? 0)) || 1;
+          const combined = (c: BirdCandidate) => 0.5 * ((c.rerankScore ?? 0) / maxRerank) + 0.5 * (c.score / maxConsensus);
+          list.sort((a, b) => combined(b) - combined(a));
+          // a species that leads every Pinecone retrieval signal outranks a lone rerank swap
+          const consensusLeader = list.find((c) =>
+            c.ranks.semantic === 1 && c.ranks.lexical === 1 && c.ranks.gemini === 1 && (order.get(c.species_key) ?? 99) <= 3
+          );
+          if (consensusLeader) {
+            list = [consensusLeader, ...list.filter((c) => c.species_key !== consensusLeader.species_key)];
+          }
           list.forEach((c) => { c.ranks.rerank = order.get(c.species_key) ?? null; });
           raw.reranked = true;
         }
