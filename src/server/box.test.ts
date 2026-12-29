@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Answer, Run, Source } from '../shared/types.js';
 import { fieldNoteMarkdown, fileKind, slug } from './box.js';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
 
 const sources: Source[] = [
   {
@@ -55,6 +61,7 @@ const answer: Answer = {
   identification: {
     commonName: 'Northern cardinal',
     scientificName: 'Cardinalis cardinalis',
+    image: '/birds/img/northern_cardinal.jpg',
     confidence: 0.9,
     alternatives: [{ commonName: 'Cedar waxwing', reason: 'Has a crest but lacks the red body and black mask.' }],
   },
@@ -91,5 +98,48 @@ describe('Box archive helpers', () => {
       observer: { id: 'user_123', email: 'birder@example.com', name: 'Sameer' },
     }, answer);
     expect(note).toContain('- **Observer:** Sameer (birder@example.com)');
+  });
+});
+
+describe('Box archive verification', () => {
+  it('uploads the note, photo, and recording and verifies each by SHA-256', async () => {
+    vi.stubEnv('BOX_GATEWAY_URL', 'http://box.test');
+    vi.resetModules();
+    const uploaded = new Map<string, Buffer>();
+    const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
+      if (url.endsWith('/2.0/folders/0/items?limit=1000')) {
+        return new Response(JSON.stringify({ entries: [] }), { status: 200 });
+      }
+      if (url.endsWith('/2.0/folders') && init.method === 'POST') {
+        return new Response(JSON.stringify({ id: 'folder_1', name: 'Murmuration Yard Journal' }), { status: 201 });
+      }
+      if (url.endsWith('/upload/files/content') && init.method === 'POST') {
+        const form = init.body as FormData;
+        const file = form.get('file') as File;
+        const bytes = Buffer.from(await file.arrayBuffer());
+        const id = `file_${uploaded.size + 1}`;
+        uploaded.set(id, bytes);
+        return new Response(JSON.stringify({ entries: [{ id, name: file.name }] }), { status: 201 });
+      }
+      const match = url.match(/\/2\.0\/files\/(file_\d+)\/content$/);
+      if (match) {
+        const bytes = uploaded.get(match[1]);
+        if (!bytes) return new Response('missing', { status: 404 });
+        return new Response(new Uint8Array(bytes), { status: 200 });
+      }
+      return new Response('unexpected request', { status: 500 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { archiveFieldNote } = await import('./box.js');
+    const archive = await archiveFieldNote(
+      { ...run, audioUrl: '/birds/audio/demo_cardinal.mp3' },
+      { ...answer, identification: { ...answer.identification!, audio: [{ url: '/birds/audio/demo_cardinal.mp3' }] } },
+    );
+    expect(archive).not.toBeNull();
+    expect(archive?.verified).toBe(true);
+    expect(archive?.files.map((file) => file.type)).toEqual(['note', 'photo', 'audio']);
+    expect(archive?.files.every((file) => file.verified === true && file.sha256?.length === 64)).toBe(true);
+    expect(archive?.noteSha256).toHaveLength(64);
+    expect(uploaded.size).toBe(3);
   });
 });
