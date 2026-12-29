@@ -5,7 +5,7 @@ import { nanoid } from 'nanoid';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { BirdGuide, geminiConfigured, loadSpecies } from './birds.js';
+import { BirdGuide, geminiConfigured, loadCorpus, loadSpecies } from './birds.js';
 import { boxConfigured, listJournal, recentJournalNotes } from './box.js';
 import { DEMO_AUDIO_URL, DEMO_IMAGE_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
 import { runFlock } from './flock.js';
@@ -89,6 +89,53 @@ app.get('/api/health', (c) => c.json({
   box: boxConfigured(),
   corpusSpecies: loadSpecies().length,
 }));
+
+app.get('/api/proof', (c) => {
+  const secretPattern = /(API_KEY|APIKEY|TOKEN|SECRET|PASSWORD)$/i;
+  const rawKeysInEnv = Object.keys(process.env).filter((key) => secretPattern.test(key));
+  const corpus = loadCorpus();
+  const countType = (type: string) => corpus.fieldDocs.filter((doc) => doc.doc_type === type).length;
+  return c.json({
+    ok: true,
+    generatedAt: new Date().toISOString(),
+    runtime: {
+      sprite: process.env.SPRITE_NAME || null,
+      node: process.version,
+      model: modelName(),
+      altModel: altModelName(),
+      memoryIndex: memory.index,
+      memoryNamespace: memory.namespaceName,
+      birdsIndex: guide.birdsIndex,
+      fieldIndex: guide.fieldIndex,
+    },
+    connectors: {
+      pinecone: pineconeMode() === 'connector',
+      deepgram: deepgramConfigured(),
+      box: boxConfigured(),
+      openGateway: !!process.env.OPENAI_GATEWAY_URL,
+      geminiEmbeddings: geminiConfigured(),
+    },
+    rawKeysInEnv,
+    zeroRawKeys: rawKeysInEnv.length === 0,
+    corpus: {
+      species: loadSpecies().length,
+      speciesDocs: countType('species'),
+      audioClips: countType('audio'),
+      photos: countType('image'),
+    },
+    retrieval: {
+      signals: [
+        'BM25 full-text',
+        'hosted llama-text-embed-v2',
+        'Gemini Embedding 2 text',
+        'Gemini Embedding 2 audio',
+        'Gemini Embedding 2 photo',
+        'bge-reranker-v2-m3',
+      ],
+      fusion: 'reciprocal rank fusion',
+    },
+  });
+});
 
 app.get('/api/demo', (c) => c.json({
   question: DEMO_QUESTION,

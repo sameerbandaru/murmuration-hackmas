@@ -67,6 +67,7 @@ Outputs `data/birds/corpus.json`, `data/birds/species.json`, and assets under `s
 ## API
 
 - `GET /api/health` — connectors, indexes, model, corpus size
+- `GET /api/proof` — sanitized runtime proof: active connectors, zero raw keys in env, indexes, corpus counts, retrieval signals
 - `GET /api/demo` — signature demo field note + audio
 - `GET /api/birds/species` — species index
 - `POST /api/birds/search` — inspect field-guide retrieval (`query`, `audioBase64`, and/or `imageBase64`)

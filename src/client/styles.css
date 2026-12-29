@@ -553,3 +553,21 @@ footer { min-height: 48px; padding: 14px clamp(20px, 3.5vw, 58px); border-top: 1
   padding: 3px 8px; border-radius: 999px; font-family: var(--mono); font-size: 10px;
   color: #0f1f0b; background: var(--lime); font-weight: 600;
 }
+
+.proof-panel { padding: 18px 20px 24px; }
+.proof-zero {
+  display: flex; align-items: center; gap: 8px; margin: 10px 0 14px;
+  padding: 10px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 600;
+}
+.proof-zero.ok { background: rgba(215, 255, 100, 0.12); color: var(--lime); border: 1px solid rgba(215, 255, 100, 0.35); }
+.proof-zero.warn { background: rgba(255, 124, 114, 0.12); color: var(--danger); border: 1px solid rgba(255, 124, 114, 0.35); }
+.proof-heading { margin: 16px 0 8px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.proof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.proof-item { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); font-size: 12px; }
+.proof-item i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+.proof-item.on i { background: var(--lime); box-shadow: 0 0 8px rgba(215, 255, 100, 0.7); }
+.proof-item span { margin-left: auto; color: var(--muted); font-size: 10.5px; }
+.proof-list { margin: 0; display: grid; gap: 5px; }
+.proof-list div { display: flex; gap: 10px; font-size: 12px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.proof-list dt { color: var(--muted); min-width: 130px; }
+.proof-list dd { margin: 0; word-break: break-word; }

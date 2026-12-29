@@ -47,6 +47,26 @@ interface Health {
   corpusSpecies?: number;
 }
 
+interface ProofData {
+  ok: boolean;
+  generatedAt: string;
+  runtime: {
+    sprite: string | null;
+    node: string;
+    model: string;
+    altModel: string;
+    memoryIndex: string;
+    memoryNamespace: string;
+    birdsIndex: string;
+    fieldIndex: string;
+  };
+  connectors: Record<string, boolean>;
+  rawKeysInEnv: string[];
+  zeroRawKeys: boolean;
+  corpus: { species: number; speciesDocs: number; audioClips: number; photos: number };
+  retrieval: { signals: string[]; fusion: string };
+}
+
 interface DemoInfo {
   question: string;
   audioUrl?: string;
@@ -347,9 +367,11 @@ export default function App() {
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<'log' | 'memory' | 'journal'>('log');
+  const [tab, setTab] = useState<'log' | 'memory' | 'journal' | 'proof'>('log');
   const [journal, setJournal] = useState<{ folderName?: string; folderUrl?: string; entries: Array<{ id: string; name: string; kind: string; createdAt: string; size: number; url: string }> } | null>(null);
   const [journalBusy, setJournalBusy] = useState(false);
+  const [proof, setProof] = useState<ProofData | null>(null);
+  const [proofBusy, setProofBusy] = useState(false);
   const [memoryQuery, setMemoryQuery] = useState('');
   const [memoryHits, setMemoryHits] = useState<MemoryHit[]>([]);
   const [memoryBusy, setMemoryBusy] = useState(false);
@@ -593,9 +615,20 @@ export default function App() {
     }
   };
 
-  const openTab = (next: 'log' | 'memory' | 'journal') => {
+  const loadProof = async () => {
+    setProofBusy(true);
+    try {
+      const response = await fetch('/api/proof');
+      setProof(await response.json());
+    } finally {
+      setProofBusy(false);
+    }
+  };
+
+  const openTab = (next: 'log' | 'memory' | 'journal' | 'proof') => {
     setTab(next);
     if (next === 'journal') void loadJournal();
+    if (next === 'proof') void loadProof();
   };
 
   const searchGuide = async () => {
@@ -842,6 +875,9 @@ export default function App() {
                 <button className={tab === 'journal' ? 'active' : ''} onClick={() => openTab('journal')}>
                   <BookOpen size={14} /> Box journal
                 </button>
+                <button className={tab === 'proof' ? 'active' : ''} onClick={() => openTab('proof')}>
+                  <Check size={14} /> Proof
+                </button>
               </div>
 
               {tab === 'log' ? (
@@ -925,7 +961,7 @@ export default function App() {
                     </div>
                   </div>
                 </div>
-              ) : (
+              ) : tab === 'journal' ? (
                 <div className="journal-panel">
                   <p className="memory-explainer">
                     Every completed field note, species photo, and recording is archived to Box. Earlier notes are also read back into the flock's context on new flights.
@@ -948,6 +984,49 @@ export default function App() {
                   </div>
                   {!journalBusy && journal && !(journal.entries || []).length && (
                     <div className="memory-empty"><BookOpen size={24} /><p>No Box journal entries yet. Complete a flight to archive the first field note.</p></div>
+                  )}
+                </div>
+              ) : (
+                <div className="proof-panel">
+                  <p className="memory-explainer">
+                    Live runtime proof from this Sprite. Every provider is reached through the Sprites connector gateway, so no raw provider keys live in the process environment.
+                  </p>
+                  {proofBusy && <div className="empty-log"><Loader2 className="spin" size={18} /> Reading runtime proof…</div>}
+                  {proof && (
+                    <>
+                      <div className={`proof-zero ${proof.zeroRawKeys ? 'ok' : 'warn'}`}>
+                        {proof.zeroRawKeys ? <Check size={15} /> : <AlertTriangle size={15} />}
+                        {proof.zeroRawKeys
+                          ? '0 raw provider keys in the Sprite environment'
+                          : `Raw keys found in env: ${proof.rawKeysInEnv.join(', ')}`}
+                      </div>
+                      <h3 className="proof-heading">Connectors</h3>
+                      <div className="proof-grid">
+                        {Object.entries(proof.connectors).map(([name, on]) => (
+                          <div className={`proof-item ${on ? 'on' : 'off'}`} key={name}>
+                            <i /> <strong>{name}</strong> <span>{on ? 'connected' : 'off'}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <h3 className="proof-heading">Runtime</h3>
+                      <dl className="proof-list">
+                        <div><dt>Sprite</dt><dd>{proof.runtime.sprite || 'local'}</dd></div>
+                        <div><dt>Node</dt><dd>{proof.runtime.node}</dd></div>
+                        <div><dt>Primary model</dt><dd>{proof.runtime.model}</dd></div>
+                        <div><dt>Alternate model</dt><dd>{proof.runtime.altModel}</dd></div>
+                        <div><dt>Memory index</dt><dd>{proof.runtime.memoryIndex} / {proof.runtime.memoryNamespace}</dd></div>
+                        <div><dt>Field guide indexes</dt><dd>{proof.runtime.birdsIndex} + {proof.runtime.fieldIndex}</dd></div>
+                      </dl>
+                      <h3 className="proof-heading">Corpus and retrieval</h3>
+                      <dl className="proof-list">
+                        <div><dt>Species</dt><dd>{proof.corpus.species}</dd></div>
+                        <div><dt>Species text docs</dt><dd>{proof.corpus.speciesDocs}</dd></div>
+                        <div><dt>Audio clips</dt><dd>{proof.corpus.audioClips}</dd></div>
+                        <div><dt>Photos</dt><dd>{proof.corpus.photos}</dd></div>
+                        <div><dt>Fusion</dt><dd>{proof.retrieval.fusion}</dd></div>
+                        <div><dt>Signals</dt><dd>{proof.retrieval.signals.join(' · ')}</dd></div>
+                      </dl>
+                    </>
                   )}
                 </div>
               )}

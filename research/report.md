@@ -1,21 +1,21 @@
 # Fly.io Hackmas — X competitive tracker
 
-Generated **2026-12-29T06:04:38.870Z** · window **2026-12-24 → 2026-12-29** · source: Mindcase Twitter/X API
+Generated **2026-12-29T09:14:52.402Z** · window **2026-12-24 → 2026-12-29** · source: Mindcase Twitter/X API
 Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flydotio`, and a Murmuration/self search.
 
 ## Snapshot
 
 | Metric | Count |
 | --- | ---: |
-| @flydotio mentions (non-official) | 314 |
-| Unique authors mentioning @flydotio | 226 |
-| Project threads detected | 122 |
-| Unique project authors | 109 |
+| @flydotio mentions (non-official) | 315 |
+| Unique authors mentioning @flydotio | 227 |
+| Project threads detected | 123 |
+| Unique project authors | 110 |
 | **Pinecone projects** | **18** |
 | Projects with video | 60 |
 | Projects with any media | 68 |
-| Projects with code link | 66 |
-| Projects with demo link | 92 |
+| Projects with code link | 67 |
+| Projects with demo link | 93 |
 | Official @flydotio posts | 3 |
 | Murmuration posts found | 0 |
 
@@ -26,22 +26,22 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 | 2026-12-24 | 9 | 0 | 0 | 0 |
 | 2026-12-25 | 7 | 3 | 0 | 0 |
 | 2026-12-26 | 97 | 34 | 7 | 1 |
-| 2026-12-27 | 67 | 36 | 3 | 1 |
+| 2026-12-27 | 65 | 35 | 3 | 1 |
 | 2026-12-28 | 128 | 46 | 8 | 1 |
-| 2026-12-29 | 6 | 3 | 0 | 0 |
+| 2026-12-29 | 9 | 5 | 0 | 0 |
 
 ## Official @flydotio posts
 
-- **2026-12-26 13:00** · 777171 views · 1392 likes — Hackmas starts today! 🎄 Build a personal agent on a https://t.co/y8Z9etH56C Sprite that uses at least one connector, and you could win $2,500! We also have prizes from our judges at @Box, @WorkOS, @pinecone and @DeepgramAI. Submissions close before midnight PST, Jan 1. https://t.co/TwN5nKYLSR https://x.com/flydotio/status/2136809254057136204
+- **2026-12-26 13:00** · 814446 views · 1431 likes — Hackmas starts today! 🎄 Build a personal agent on a https://t.co/y8Z9etH56C Sprite that uses at least one connector, and you could win $2,500! We also have prizes from our judges at @Box, @WorkOS, @pinecone and @DeepgramAI. Submissions close before midnight PST, Jan 1. https://t.co/TwN5nKYLSR https://x.com/flydotio/status/2136809254057136204
   - <http://Fly.io> <https://fly.io/hackmas>
-- **2026-12-27 16:03** · 5212 views · 44 likes — Meet our 1st Hackmas judge: @pinecone! 🎄 Use their connector to build your personal agent during Hackmas, and you could win AirPods in addition to cash prizes! Check out our chat with them to spark some ideas. Watch: https://t.co/XxxKggO9NB Learn more: https://t.co/TwN5nKYLSR https://x.com/flydotio/status/2137217917548728611
+- **2026-12-27 16:03** · 5309 views · 45 likes — Meet our 1st Hackmas judge: @pinecone! 🎄 Use their connector to build your personal agent during Hackmas, and you could win AirPods in addition to cash prizes! Check out our chat with them to spark some ideas. Watch: https://t.co/XxxKggO9NB Learn more: https://t.co/TwN5nKYLSR https://x.com/flydotio/status/2137217917548728611
   - <https://youtu.be/Uo7tIQUFHnk> <https://fly.io/hackmas>
-- **2026-12-28 14:08** · 2237 views · 43 likes — Meet our #Hackmas judge: @WorkOS! 🎄 Use WorkOS to build auth for your Hackmas project, and you could win an M5Stack StopWatch (plus cash prizes). Learn more about WorkOS: https://t.co/Y3LLNrVIgs Learn more: https://t.co/oV2YNZaPon https://t.co/jraU4dBFXJ https://x.com/flydotio/status/2137551289223627010
+- **2026-12-28 14:08** · 2459 views · 45 likes — Meet our #Hackmas judge: @WorkOS! 🎄 Use WorkOS to build auth for your Hackmas project, and you could win an M5Stack StopWatch (plus cash prizes). Learn more about WorkOS: https://t.co/Y3LLNrVIgs Learn more: https://t.co/oV2YNZaPon https://t.co/jraU4dBFXJ https://x.com/flydotio/status/2137551289223627010
   - <https://workos.com/?utm_source=flyio&utm_medium=social&utm_campaign=hackmas&utm_content=meet-the-judges-x> <https://fly.io/hackmas>
 
 ## Pinecone leaderboard (the bar for the AirPods Pro 3)
 
-### 1. @maazi_mahrez — 454 views · 6 likes · 0 RT · 2 replies
+### 1. @maazi_mahrez — 462 views · 6 likes · 0 RT · 2 replies
 
 - Posted: 2026-12-28 01:33 · followers: 324 · media: video · code: no · demo: yes
 - Text: When I build a project, I don't want to keep looking for people to test it. So I built my own tester. Meet Doris. Paste your link, she tries it the awkward ways and lists what's broken. No more "please can you test this?" https://t.co/ny3k9t5DJ6 Built on @flydotio Sprites https://t.co/B9U9xjd4Vv
@@ -49,14 +49,14 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 - Links: <https://doris-front-desk-calqa.sprites.app>
 - Tweet: https://x.com/maazi_mahrez/status/2137361353174069677
 
-### 2. @0xKiter — 392 views · 5 likes · 0 RT · 0 replies
+### 2. @0xKiter — 404 views · 5 likes · 0 RT · 0 replies
 
 - Posted: 2026-12-27 05:40 · followers: 500 · media: video · code: yes · demo: yes
 - Text: im enter @flydotio #Hackmas with Assembly Point, built on Sprites 2. It's the fire drill your family never runs: > a household readiness agent that rehearses the hospital week against your own documents, roles and voice. > reports MET / UNMET / UNKNOWN with Box-verified evidence, and refuses to call anything ready without proof. it files evidence in Box, gates verdicts with Jev, retrieves role-scoped chunks with pinecone, signs roles/orgs in with WorkOS, and listens/speaks with Deepgram. > live…
 - Links: <http://assembly-point-hl3m.sprites.app> <http://github.com/PhiBao/assembly-point>
 - Tweet: https://x.com/0xKiter/status/2137060991469044124
 
-### 3. @Arlor09 — 265 views · 5 likes · 1 RT · 2 replies
+### 3. @Arlor09 — 267 views · 5 likes · 1 RT · 2 replies
 
 - Posted: 2026-12-28 09:03 · followers: 634 · media: video · code: yes · demo: no
 - Text: I built Red, a producer for voice-overs you record alone. It listens while you read, tells you which word went wrong, and asks for just that line again. You only have to get each line right once. Runs on a @flydotio Sprite. Link below. #Hackmas https://t.co/IFMDyp1moV
@@ -64,7 +64,7 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 - Links: <https://github.com/superfly/sprites-connectors/pull/115>
 - Tweet: https://x.com/Arlor09/status/2137474428565061765
 
-### 4. @xumuHL — 232 views · 1 likes · 0 RT · 4 replies
+### 4. @xumuHL — 237 views · 1 likes · 0 RT · 4 replies
 
 - Posted: 2026-12-26 13:14 · followers: 90 · media: video · code: yes · demo: no
 - Text: Built Receipt Agent for @flydotio Hack-mas 🎄 My AI agents claim "fixed, tests pass, shipped" while I work night shift. So I built a personal agent on a Fly Sprite that audits those claims against real evidence. 🧵 https://t.co/pla8yTEnJ5
@@ -72,14 +72,14 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 - Links: <https://github.com/ZyeL13/receipt-agent>
 - Tweet: https://x.com/xumuHL/status/2136812961436201088
 
-### 5. @DYhunter_7 — 197 views · 2 likes · 0 RT · 0 replies
+### 5. @DYhunter_7 — 200 views · 2 likes · 0 RT · 0 replies
 
 - Posted: 2026-12-26 18:42 · followers: 382 · media: none · code: no · demo: yes
 - Text: Built Release Rescuer for @flydotio Hack-mas 🎄 A personal release-readiness agent backed by verifiable evidence, running on Sprites with Pinecone. Demo + source: https://t.co/0T2tQetPFX
 - Links: <https://release-rescuer-hackmas-cal4b.sprites.app/>
 - Tweet: https://x.com/DYhunter_7/status/2136895512112435547
 
-### 6. @hyleean — 114 views · 1 likes · 0 RT · 2 replies
+### 6. @hyleean — 123 views · 1 likes · 0 RT · 2 replies
 
 - Posted: 2026-12-28 05:55 · followers: 75 · media: video · code: yes · demo: no
 - Text: Built Deep Creator Sprite for @flydotio Hack-mas — an open-source, multi-tenant autonomous UGC creator agent living on a persistent https://t.co/rwfcfwZaZv Sprite with zero API keys on disk. Narrated by our first live persona, Chloe Park 👇 https://t.co/5j5ZO9GGQk
@@ -87,7 +87,7 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 - Links: <https://Fly.io> <http://Context.dev> <https://github.com/hanhylee/deep-creator-sprite> <https://hirechloepark.com>
 - Tweet: https://x.com/hyleean/status/2137427172847677689
 
-### 7. @MdFaizan711 — 85 views · 2 likes · 0 RT · 2 replies
+### 7. @MdFaizan711 — 110 views · 2 likes · 1 RT · 2 replies
 
 - Posted: 2026-12-27 13:44 · followers: 54 · media: video · code: yes · demo: yes
 - Text: Something broke? Someone may owe you money. I built Who Pays? for @flydotio Hack-mas. Tell it what happened and it checks your warranties, insurance and card benefits, then writes the claim. The AI reads. Code decides: fake quotes get blocked. Runs on Sprites🎄 #flyio #hackmas https://t.co/rnWojohfIE
@@ -95,14 +95,7 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 - Links: <https://github.com/Faizan711/who-pays> <https://who-pays-calrt.sprites.app>
 - Tweet: https://x.com/MdFaizan711/status/2137182900101779629
 
-### 8. @IntitechDev — 93 views · 1 likes · 0 RT · 1 replies
-
-- Posted: 2026-12-28 16:21 · followers: 1096 · media: video · code: yes · demo: no
-- Text: built Scrooge for @flydotio #Hackmas: an adversarial PR agent on Sprites. 3 chaotic personas, 3 DB restores, 42/42 tests, 100% detection, 0 FP. Zero keys in the VM via @pinecone @Box @DeepgramAI @WorkOS . https://t.co/cMj3wGVrYI https://t.co/iRHH3SR140
-- Links: <https://github.com/intisor/scrooge>
-- Tweet: https://x.com/IntitechDev/status/2137584750667903122
-
-### 9. @SHAHEEDx69 — 76 views · 2 likes · 0 RT · 1 replies
+### 8. @SHAHEEDx69 — 92 views · 2 likes · 0 RT · 1 replies
 
 - Posted: 2026-12-28 15:49 · followers: 606 · media: video · code: yes · demo: no
 - Text: I built Test Drive for @flydotio Hackmas. An AI agent that evaluates apps using your own files before you switch. 3 apps. 25 notes. 45 successful trials. Built with Fly Sprites, Box, Pinecone, Deepgram and WorkOS. https://t.co/rgQDpBxBrN #Hackmas https://t.co/PZmkzaEZou
@@ -110,14 +103,21 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 - Links: <https://github.com/Shaheeed8383/TestDrive>
 - Tweet: https://x.com/SHAHEEDx69/status/2137576580721631628
 
-### 10. @thehamburglar33 — 63 views · 1 likes · 0 RT · 0 replies
+### 9. @IntitechDev — 101 views · 1 likes · 0 RT · 1 replies
 
-- Posted: 2026-12-26 22:48 · followers: 3699 · media: none · code: no · demo: yes
+- Posted: 2026-12-28 16:21 · followers: 1095 · media: video · code: yes · demo: no
+- Text: built Scrooge for @flydotio #Hackmas: an adversarial PR agent on Sprites. 3 chaotic personas, 3 DB restores, 42/42 tests, 100% detection, 0 FP. Zero keys in the VM via @pinecone @Box @DeepgramAI @WorkOS . https://t.co/cMj3wGVrYI https://t.co/iRHH3SR140
+- Links: <https://github.com/intisor/scrooge>
+- Tweet: https://x.com/IntitechDev/status/2137584750667903122
+
+### 10. @thehamburglar33 — 68 views · 1 likes · 0 RT · 0 replies
+
+- Posted: 2026-12-26 22:48 · followers: 3698 · media: none · code: no · demo: yes
 - Text: Built a little elf for Hack-mas 🎄 Giveaway Hunter runs on a @flydotio Sprite, finds legit giveaways, reads the fine print, and flags any that ban bots. It never enters anything, it just hands me the links. OpenAI, Pinecone, Box and WorkOS all go through Sprites connectors, so no keys on the box. https://t.co/MXgzQgPOkB
 - Links: <https://giveaway-hunter-camsr.sprites.app>
 - Tweet: https://x.com/thehamburglar33/status/2136957252288577562
 
-### 11. @_pokemon13 — 54 views · 1 likes · 0 RT · 1 replies
+### 11. @_pokemon13 — 59 views · 1 likes · 0 RT · 1 replies
 
 - Posted: 2026-12-28 09:54 · followers: 9 · media: video · code: yes · demo: yes
 - Text: Mortimer is an agent that talks you out of bad crypto trades. Type a trade. He checks how similar ones ended, then says NO, NAH or MAYBE. Built on a @flydotio Sprite for Hack-mas. Try him: https://t.co/ks0aAbyFdA Code: https://t.co/f5lVPKsYk3 Not financial advice. https://t.co/blhtti3cQv
@@ -125,7 +125,14 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 - Links: <https://mortimer-bm4bt.sprites.app> <https://github.com/abhij1306/Mortimer>
 - Tweet: https://x.com/_pokemon13/status/2137487436708200507
 
-### 12. @devjp991 — 44 views · 1 likes · 0 RT · 1 replies
+### 12. @aviehub — 57 views · 0 likes · 0 RT · 1 replies
+
+- Posted: 2026-12-26 19:15 · followers: 1478 · media: video · code: no · demo: no
+- Text: In every Nigerian home, the gateman decides who reaches your family. So I built one for the messages that reach your parents — and he's the first agent that learns new scams while you sleep. 🏮 @flydotio #hackmas https://t.co/u90HRJ9hu9
+- Pinecone thread detail: He lives on a @flydotio Sprite — a small computer that never forgets, never goes dark. And he's a guard with nothing to steal: every key lives outside his machine in the connector vault. Even a tricked Gateman has empty pockets. Voice by @deepgram. Memory by @pinecone.
+- Tweet: https://x.com/aviehub/status/2136903635493921115
+
+### 13. @devjp991 — 46 views · 1 likes · 0 RT · 1 replies
 
 - Posted: 2026-12-26 20:00 · followers: 4 · media: video · code: yes · demo: yes
 - Text: Farol lives on a @flydotio Sprite and guards a real AI-news video pipeline. It wakes on its own, diagnoses with a decision table in code (the LLM never decides), repairs a stalled queue behind a checkpoint, then verifies or rolls back. It never posts. https://t.co/XVCSfculsN https://t.co/g9ooAnXHTW
@@ -133,42 +140,35 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 - Links: <https://view--farol--default--joao-pedro-teixeira-rocha.sprites.app> <https://github.com/Joao-Pedro-AI-Visionary/farol>
 - Tweet: https://x.com/devjp991/status/2136915042264301711
 
-### 13. @UNgethe — 43 views · 1 likes · 0 RT · 0 replies
+### 14. @UNgethe — 44 views · 1 likes · 0 RT · 0 replies
 
 - Posted: 2026-12-27 19:57 · followers: 138 · media: none · code: no · demo: yes
 - Text: super intuitive to connect @WorkOS, @pinecone & @DeepgramAI to my @flydotio sprite https://t.co/XqojrfrdBq (control room → chat with it, attack drill) security solution that builds on https://t.co/j9hsV65uLE to protect agent memory from prompt injection attacks @openservai
 - Links: <https://memory-customs-b3xki.sprites.app> <https://elcaro.trustfall.xyz>
 - Tweet: https://x.com/UNgethe/status/2137276635800100995
 
-### 14. @aviehub — 51 views · 0 likes · 0 RT · 1 replies
-
-- Posted: 2026-12-26 19:15 · followers: 1480 · media: video · code: no · demo: no
-- Text: In every Nigerian home, the gateman decides who reaches your family. So I built one for the messages that reach your parents — and he's the first agent that learns new scams while you sleep. 🏮 @flydotio #hackmas https://t.co/u90HRJ9hu9
-- Pinecone thread detail: He lives on a @flydotio Sprite — a small computer that never forgets, never goes dark. And he's a guard with nothing to steal: every key lives outside his machine in the connector vault. Even a tricked Gateman has empty pockets. Voice by @deepgram. Memory by @pinecone.
-- Tweet: https://x.com/aviehub/status/2136903635493921115
-
-### 15. @jefferyferguson — 36 views · 0 likes · 0 RT · 0 replies
+### 15. @jefferyferguson — 38 views · 0 likes · 0 RT · 0 replies
 
 - Posted: 2026-12-26 22:54 · followers: 9 · media: video · code: no · demo: yes
 - Text: Glitch’s sweater has more threads than the server. 🧶 Snowshift passed 3 live tests on @flydotio Sprites with @pinecone @DeepgramAI @WorkOS. @Box is pending. @MLHacks & @Devpost builders, reply to join us! AI animation + @ElevenLabs voices #Hackmas https://t.co/Pnh23byOzq https://t.co/xlJSXXXaDr
 - Links: <https://dakaphoenix.github.io/snowshift/>
 - Tweet: https://x.com/jefferyferguson/status/2136958967461105918
 
-### 16. @zuhalsicim — 27 views · 0 likes · 0 RT · 0 replies
-
-- Posted: 2026-12-28 19:55 · followers: 55 · media: none · code: yes · demo: yes
-- Text: Built VaultPine for @flydotio Hack-mas 2026! 🌲🔐 A zero-secret personal knowledge & governance agent on a https://t.co/X1BUYZQDnl Sprite wired to 6 live Sprites Connectors (0 raw API keys in Sprite env!): - @Box OAuth: versioned doc archival & live folder sync - @pinecone: llama-text-embed-v2 + 1024d vector search + BGE cross-encoder rerank - @workos: verified actor & org identity bound into a SHA-256 audit chain - @DeepgramAI: Nova-3 voice Q&A + Aura-2 spoken briefings - GitHub OAuth + Fly Ma…
-- Links: <http://Fly.io> <https://sp-vaultpine-b7tco.sprites.app> <https://github.com/zuhalsicim/vaultpine-hackmas>
-- Tweet: https://x.com/zuhalsicim/status/2137638659008454663
-
-### 17. @TheBannedEp — 26 views · 0 likes · 0 RT · 0 replies
+### 16. @TheBannedEp — 30 views · 0 likes · 0 RT · 0 replies
 
 - Posted: 2026-12-28 15:29 · followers: 44 · media: none · code: yes · demo: yes
 - Text: Gatekeeper 🎄 bug-bounty triage agent on a Fly Sprite. 7-question gate + Pinecone duplicate memory, zero API keys on the machine. Hack-mas @flydotio https://t.co/OE27VbHzND https://t.co/XBEMyssRqB
 - Links: <https://gatekeeper-capvq.sprites.app> <https://github.com/mildainye-ux/Gatekeeper>
 - Tweet: https://x.com/TheBannedEp/status/2137571704121831706
 
-### 18. @fahlevifakhriz — 22 views · 0 likes · 0 RT · 0 replies
+### 17. @zuhalsicim — 30 views · 0 likes · 0 RT · 0 replies
+
+- Posted: 2026-12-28 19:55 · followers: 55 · media: none · code: yes · demo: yes
+- Text: Built VaultPine for @flydotio Hack-mas 2026! 🌲🔐 A zero-secret personal knowledge & governance agent on a https://t.co/X1BUYZQDnl Sprite wired to 6 live Sprites Connectors (0 raw API keys in Sprite env!): - @Box OAuth: versioned doc archival & live folder sync - @pinecone: llama-text-embed-v2 + 1024d vector search + BGE cross-encoder rerank - @workos: verified actor & org identity bound into a SHA-256 audit chain - @DeepgramAI: Nova-3 voice Q&A + Aura-2 spoken briefings - GitHub OAuth + Fly Ma…
+- Links: <http://Fly.io> <https://sp-vaultpine-b7tco.sprites.app> <https://github.com/zuhalsicim/vaultpine-hackmas>
+- Tweet: https://x.com/zuhalsicim/status/2137638659008454663
+
+### 18. @fahlevifakhriz — 24 views · 0 likes · 0 RT · 0 replies
 
 - Posted: 2026-12-26 08:46 · followers: 27 · media: none · code: no · demo: yes
 - Text: For Hack-mas I built Satpam Dompet 🛡️ on a @flydotio Sprite: paste a suspicious message → SAFE / CAREFUL / DON'T TOUCH with tappable evidence. Pinecone + Deepgram connectors, 0 API keys on the box. Try: https://t.co/Cw6mfTyApx Video: https://t.co/ozQNBJN89l
@@ -179,26 +179,26 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 
 | # | Project author | Views | Likes | RT | Media | Pinecone | Pitch |
 | ---: | --- | ---: | ---: | ---: | --- | --- | --- |
-| 1 | @Timidan_x (2070) | 548 | 15 | 0 | video | — | everyone's building agents that talk I built a personal agent with a listening ear tell Spool about your day. at night it finds the notes that belong… |
-| 2 | @TiagoDanin (199) | 598 | 7 | 1 | video | — | I turned my data from more than 5 different fitness apps into an AI personal trainer, running on a @flydotio Sprite. All my data sits in a single das… |
-| 3 | @mikehostetler (8282) | 525 | 8 | 1 | image | — | The factory yearns for Tokens and Compute https://t.co/LDjC2ihAKq Join me on @flydotio https://t.co/UySY6bE11F Launching something soon https://t.co/… |
-| 4 | @maazi_mahrez (324) | 454 | 6 | 0 | video | ✅ | When I build a project, I don't want to keep looking for people to test it. So I built my own tester. Meet Doris. Paste your link, she tries it the a… |
-| 5 | @0xKiter (500) | 392 | 5 | 0 | video | ✅ | im enter @flydotio #Hackmas with Assembly Point, built on Sprites 2. It's the fire drill your family never runs: > a household readiness agent that r… |
-| 6 | @misterram143s (2089) | 288 | 5 | 0 | video | — | Built Bouncer for Hack-mas: a repo guard that catches a leaked key before it ships. One click scans a repo and opens an issue naming the file, the li… |
-| 7 | @Big14teru (3725) | 288 | 5 | 0 | video | — | Sore Loser is an AI agent who plays four in a row and can't stand losing. Make a good move and the lights go out. When they come back, your disc is g… |
-| 8 | @Arlor09 (634) | 265 | 5 | 1 | video | ✅ | I built Red, a producer for voice-overs you record alone. It listens while you read, tells you which word went wrong, and asks for just that line aga… |
-| 9 | @0xHumanID (65) | 168 | 11 | 0 | — | — | 🧶 SweaterLedger: my bounty-deadline agent, dressed for the Ugliest Sweater Award. Tracks deadlines by urgency, syncs receipts to GitHub via a Sprite… |
-| 10 | @attrito_ (499) | 178 | 10 | 6 | video | — | I made a shopping channel that sells you your own to-do list. It's called "But Wait". Tell it one thing you keep putting off, and the host sells it b… |
-| 11 | @misterram143s (2089) | 226 | 4 | 0 | video | — | Hack-mas entry: FORTY YEARS - the archive answers. An agent on a Sprite that answers questions about my film series straight from the production note… |
-| 12 | @Hoagie78Ai (203) | 237 | 1 | 0 | video | — | I built Hoagie Review to help people find confusing or broken steps in websites and applications. It shows you what happened in a narrated video, exp… |
-| 13 | @xumuHL (90) | 232 | 1 | 0 | video | ✅ | Built Receipt Agent for @flydotio Hack-mas 🎄 My AI agents claim "fixed, tests pass, shipped" while I work night shift. So I built a personal agent o… |
-| 14 | @amao13013 (16) | 221 | 0 | 0 | video | — | A $300 coding bounty can still be worth $0 to you. I built Grant Scout for Hack-mas on a @flydotio Sprite. 151 screened, 61 only proposals, 0 confirm… |
-| 15 | @DYhunter_7 (382) | 197 | 2 | 0 | — | ✅ | Built Release Rescuer for @flydotio Hack-mas 🎄 A personal release-readiness agent backed by verifiable evidence, running on Sprites with Pinecone. D… |
-| 16 | @Toluinweb3 (1511) | 178 | 2 | 0 | video | — | Stores refund the difference if the price drops after you buy. Costco gives you 30 days, Target and Nike 14. Almost nobody claims it, because you'd h… |
-| 17 | @Trailblazer1911 (144) | 161 | 2 | 0 | video | — | "I'll send that over tomorrow." Then I forget. So I built Pinky for Hack-mas. It lives on a @flydotio Sprite, finds the promises in your email and dr… |
-| 18 | @Orens_lee (70) | 158 | 1 | 1 | video | — | My week is affiliate slots, hackathon deadlines and bug-hunter training. I built WarungSprite for @flydotio Hack-mas: an agent on a Sprite, reading c… |
-| 19 | @web3_guys (1800) | 151 | 1 | 1 | video | — | @flydotio My video submission for "HACK-MAS" competition. If you like my work please don't forget to like and repost. BountyPilot is an AI-powered as… |
-| 20 | @0xfrrr (762) | 116 | 3 | 0 | — | — | I built Mandor Sprite for Hack-mas: a personal agent living on a @flydotio Sprite. It triages my GitHub through a Sprites connector (token never ente… |
+| 1 | @Timidan_x (2070) | 583 | 15 | 1 | video | — | everyone's building agents that talk I built a personal agent with a listening ear tell Spool about your day. at night it finds the notes that belong… |
+| 2 | @TiagoDanin (199) | 651 | 7 | 1 | video | — | I turned my data from more than 5 different fitness apps into an AI personal trainer, running on a @flydotio Sprite. All my data sits in a single das… |
+| 3 | @mikehostetler (8282) | 580 | 8 | 1 | image | — | The factory yearns for Tokens and Compute https://t.co/LDjC2ihAKq Join me on @flydotio https://t.co/UySY6bE11F Launching something soon https://t.co/… |
+| 4 | @maazi_mahrez (324) | 462 | 6 | 0 | video | ✅ | When I build a project, I don't want to keep looking for people to test it. So I built my own tester. Meet Doris. Paste your link, she tries it the a… |
+| 5 | @0xKiter (500) | 404 | 5 | 0 | video | ✅ | im enter @flydotio #Hackmas with Assembly Point, built on Sprites 2. It's the fire drill your family never runs: > a household readiness agent that r… |
+| 6 | @Big14teru (3723) | 314 | 6 | 0 | video | — | Sore Loser is an AI agent who plays four in a row and can't stand losing. Make a good move and the lights go out. When they come back, your disc is g… |
+| 7 | @misterram143s (2087) | 292 | 5 | 0 | video | — | Built Bouncer for Hack-mas: a repo guard that catches a leaked key before it ships. One click scans a repo and opens an issue naming the file, the li… |
+| 8 | @Arlor09 (634) | 267 | 5 | 1 | video | ✅ | I built Red, a producer for voice-overs you record alone. It listens while you read, tells you which word went wrong, and asks for just that line aga… |
+| 9 | @0xHumanID (65) | 176 | 11 | 0 | — | — | 🧶 SweaterLedger: my bounty-deadline agent, dressed for the Ugliest Sweater Award. Tracks deadlines by urgency, syncs receipts to GitHub via a Sprite… |
+| 10 | @attrito_ (499) | 182 | 10 | 6 | video | — | I made a shopping channel that sells you your own to-do list. It's called "But Wait". Tell it one thing you keep putting off, and the host sells it b… |
+| 11 | @misterram143s (2087) | 228 | 4 | 0 | video | — | Hack-mas entry: FORTY YEARS - the archive answers. An agent on a Sprite that answers questions about my film series straight from the production note… |
+| 12 | @Hoagie78Ai (203) | 244 | 1 | 0 | video | — | I built Hoagie Review to help people find confusing or broken steps in websites and applications. It shows you what happened in a narrated video, exp… |
+| 13 | @xumuHL (90) | 237 | 1 | 0 | video | ✅ | Built Receipt Agent for @flydotio Hack-mas 🎄 My AI agents claim "fixed, tests pass, shipped" while I work night shift. So I built a personal agent o… |
+| 14 | @Toluinweb3 (1510) | 206 | 4 | 0 | video | — | Stores refund the difference if the price drops after you buy. Costco gives you 30 days, Target and Nike 14. Almost nobody claims it, because you'd h… |
+| 15 | @amao13013 (16) | 234 | 0 | 0 | video | — | A $300 coding bounty can still be worth $0 to you. I built Grant Scout for Hack-mas on a @flydotio Sprite. 151 screened, 61 only proposals, 0 confirm… |
+| 16 | @DYhunter_7 (382) | 200 | 2 | 0 | — | ✅ | Built Release Rescuer for @flydotio Hack-mas 🎄 A personal release-readiness agent backed by verifiable evidence, running on Sprites with Pinecone. D… |
+| 17 | @Trailblazer1911 (144) | 179 | 2 | 0 | video | — | "I'll send that over tomorrow." Then I forget. So I built Pinky for Hack-mas. It lives on a @flydotio Sprite, finds the promises in your email and dr… |
+| 18 | @Orens_lee (70) | 160 | 1 | 1 | video | — | My week is affiliate slots, hackathon deadlines and bug-hunter training. I built WarungSprite for @flydotio Hack-mas: an agent on a Sprite, reading c… |
+| 19 | @Brucey_yyy (15) | 169 | 0 | 0 | — | — | 🧶 I built the Ugly Sweater Agent for @flydotio Hack-mas: a Sprite agent that reads my GitHub via a Sprites connector (token never touches the Sprite… |
+| 20 | @web3_guys (1800) | 157 | 1 | 1 | video | — | @flydotio My video submission for "HACK-MAS" competition. If you like my work please don't forget to like and repost. BountyPilot is an AI-powered as… |
 
 ## Murmuration (our project)
 
