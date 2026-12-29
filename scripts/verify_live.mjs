@@ -48,8 +48,14 @@ async function main() {
   record('proof endpoint', proof.ok && proof.body.ok === true, `generatedAt=${proof.body.generatedAt}`);
   record('zero raw provider keys in Sprite env', proof.body.zeroRawKeys === true, `rawKeysInEnv=${JSON.stringify(proof.body.rawKeysInEnv)}`);
   const connectorsOn = Object.values(proof.body.connectors || {}).every(Boolean);
-  record('all five connectors on', connectorsOn, JSON.stringify(proof.body.connectors));
+  record('all six connectors on', connectorsOn, JSON.stringify(proof.body.connectors));
   record('corpus loaded', proof.body.corpus?.species >= 50, `species=${proof.body.corpus?.species}, audio=${proof.body.corpus?.audioClips}, photos=${proof.body.corpus?.photos}`);
+
+  const authMe = await jsonFetch('/api/auth/me');
+  record('WorkOS AuthKit configured', authMe.ok && authMe.body.configured === true, `configured=${authMe.body.configured}, user=${authMe.body.user?.email || 'signed out'}`);
+  const loginResponse = await fetch(`${BASE}/api/auth/login`, { redirect: 'manual' });
+  const loginLocation = loginResponse.headers.get('location') || '';
+  record('WorkOS sign-in redirect', loginResponse.status === 302 && loginLocation.includes('/user_management/authorize'), `status=${loginResponse.status}`);
 
   // retrieval benchmark: text descriptions, audio clips, photos, and combined multimodal
   const textCases = [

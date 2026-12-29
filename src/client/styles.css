@@ -575,3 +575,13 @@ footer { min-height: 48px; padding: 14px clamp(20px, 3.5vw, 58px); border-top: 1
 .demo-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .demo-card button.demo-secondary { color: var(--muted); }
 .demo-card button.demo-secondary:hover { color: var(--lime); }
+
+.auth-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 11px;
+  font-size: 11px; color: var(--text); text-decoration: none; white-space: nowrap;
+}
+.auth-chip:hover { border-color: var(--lime); color: var(--lime); }
+.auth-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+.auth-chip.signed-in button { border: 0; background: none; padding: 0; color: var(--muted); font-size: 10.5px; text-decoration: underline; }
+.observer-chip { display: inline-block; margin-left: 10px; margin-top: 6px; padding: 2px 8px; border-radius: 999px; font-family: var(--mono); font-size: 10px; color: var(--blue); background: rgba(128, 207, 255, 0.1); }

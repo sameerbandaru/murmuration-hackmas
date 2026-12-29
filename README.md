@@ -24,7 +24,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 - **Spoken yard briefing:** one click combines recent Box field notes with Pinecone memories and reads a short update aloud through Deepgram.
 - **Ugly sweater mode:** the top bar toggle dresses the app in a knitted red, green, and gold theme for the holiday award.
 - **The UI exposes the retrieval layer:** per-signal ranks (BM25, hosted semantic, Gemini text, audio vector, rerank) are shown on every candidate and in the field-guide explorer.
-- **Five live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), Box (archives every field note, species photo, and recording, and reads earlier notes back into new flights), OpenGateway (OpenAI-compatible LLM), and Gemini Embedding 2 (text/audio/photo vectors).
+- **Six live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), Box (archives every field note, species photo, and recording, and reads earlier notes back into new flights), OpenGateway (OpenAI-compatible LLM), Gemini Embedding 2 (text/audio/photo vectors), and WorkOS (AuthKit sign-in with personal yard memory).
 
 ## The flight
 
@@ -47,6 +47,7 @@ Fly Sprite · Hono server · persistent run history
         ├── Sprites connector → OpenGateway (DeepSeek v4.1 Flash, Amazon Ergo 1.0 fallback) — structured agent calls
         ├── Sprites connector → Deepgram — voice notes (Nova STT) + spoken field note (Aura TTS)
         ├── Sprites connector → Box — archives field note + photo + recording
+        ├── Sprites connector → WorkOS — AuthKit sign-in and observer identity
         ├── Sprites connector → Gemini Embedding 2 — 768-d text + audio vectors
         │
         └── Sprites connector → Pinecone
@@ -60,8 +61,8 @@ Fly Sprite · Hono server · persistent run history
 
 ## Verification
 
-- **Unit tests:** `npm test` runs 16 tests across 5 files covering Pinecone connector transport, Box file classification and field note content, source matching and identification helpers, model JSON extraction, and corpus integrity.
-- **Live checks:** `node scripts/verify_live.mjs --with-flight` checks health, zero raw keys, all five connectors, retrieval accuracy, Deepgram voice roundtrip, Box journal, yard briefing, and one end-to-end demo flight.
+- **Unit tests:** `npm test` runs 19 tests across 6 files covering Pinecone connector transport, Box file classification and field note content, source matching and identification helpers, model JSON extraction, WorkOS session helpers, and corpus integrity.
+- **Live checks:** `node scripts/verify_live.mjs --with-flight` checks health, zero raw keys, all six connectors, retrieval accuracy, Deepgram voice roundtrip, Box journal, yard briefing, and one end-to-end demo flight.
 - **Latest results:** see [docs/VERIFICATION.md](docs/VERIFICATION.md) and [docs/verification.json](docs/verification.json). At the last run, 21 of 21 checks passed: text retrieval 7/8 top-1 and 8/8 top-3, audio, photo, and multimodal queries returned Northern cardinal first, Deepgram roundtrip matched exactly, and the demo flight archived three files with verified SHA-256 hashes.
 - **Runtime proof:** the **Proof** tab and `GET /api/proof` show active connectors, zero raw provider keys in the Sprite environment, index names, corpus counts, and retrieval signals.
 
@@ -75,13 +76,14 @@ Fly Sprite · Hono server · persistent run history
 | **Deepgram** | Nova-3 transcribes voice notes into the field note. Aura-2 reads the field note aloud and voices the yard briefing. | `POST /api/transcribe`, `POST /api/speak`, `POST /api/briefing` |
 | **Box** | Archives every field note, species photo, and recording to `Murmuration Yard Journal`, downloads each file back for SHA-256 verification, reads earlier notes into new flights, and powers the Box journal tab. | Box archive block with verified badge, `GET /api/box/journal` |
 | **OpenGateway** | OpenAI-compatible LLM connector running DeepSeek v4.1 Flash for agents and synthesis, with Amazon Ergo 1.0 as a fallback model. | `/api/health` model fields, flight log |
+| **WorkOS** | AuthKit hosted sign-in with PKCE, state validation, and a signed session cookie. Signed-in observers are written into field notes and get a personal Pinecone yard namespace. | Sign in with WorkOS in the top bar, `GET /api/auth/me`, `POST /api/auth/logout` |
 
 ## Limits and honest notes
 
 - The field guide covers 50 common North American species. It is not a complete continental list.
 - Audio-only matching is weaker than text matching on arbitrary recordings. The signature demo combines a written description with a real recording and photo, and audio is one signal among several.
 - Flights take roughly 80 to 120 seconds because three agents run two rounds and the editor writes the final note. The landing page also opens the latest completed field note instantly.
-- There are no user accounts yet. Yard memory and the Box journal belong to the single Sprite owner. WorkOS is not integrated.
+- Sign-in is optional. Signed-in WorkOS users get a personal Pinecone yard namespace, while anonymous flights share the default yard. The Box journal folder is shared per Sprite.
 - Model output can still be wrong. The field note shows confidence, alternatives, citations, and preserved disagreement so a person can check the call.
 - The corpus uses Wikipedia extracts and Wikimedia Commons recordings with attribution stored in metadata. Rebuilding the corpus requires a Gemini API key and ffmpeg.
 

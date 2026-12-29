@@ -5,6 +5,15 @@ import { nanoid } from 'nanoid';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
+import {
+  clearSessionCookie,
+  finishLogin,
+  getSessionUser,
+  setSessionCookie,
+  startLogin,
+  userMemoryNamespace,
+  workosConfigured,
+} from './auth.js';
 import { BirdGuide, geminiConfigured, loadCorpus, loadSpecies } from './birds.js';
 import { boxConfigured, listJournal, recentJournalNotes } from './box.js';
 import { DEMO_AUDIO_URL, DEMO_IMAGE_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
@@ -74,6 +83,47 @@ async function speakText(text: string): Promise<{ bytes: Buffer; contentType: st
   return { bytes, contentType: response.headers.get('content-type') || 'audio/mpeg' };
 }
 
+function requestMemory(c: any): PineconeMemory {
+  const user = getSessionUser(c);
+  if (!user) return memory;
+  return new PineconeMemory({
+    indexName: memory.index,
+    namespace: userMemoryNamespace(user, memory.namespaceName),
+  });
+}
+
+app.get('/api/auth/login', (c) => {
+  if (!workosConfigured()) return c.json({ error: 'WorkOS is not configured' }, 503);
+  const returnTo = c.req.query('returnTo') || '/';
+  return c.redirect(startLogin(c, returnTo), 302);
+});
+
+app.get('/api/auth/callback', async (c) => {
+  if (!workosConfigured()) return c.json({ error: 'WorkOS is not configured' }, 503);
+  const code = c.req.query('code');
+  const state = c.req.query('state');
+  const error = c.req.query('error');
+  if (error) return c.redirect(`/?auth_error=${encodeURIComponent(String(error))}`, 302);
+  if (!code || !state) return c.json({ error: 'Missing authorization code or state' }, 400);
+  try {
+    const { user, returnTo } = await finishLogin(c, code, state);
+    setSessionCookie(c, user);
+    return c.redirect(returnTo || '/', 302);
+  } catch (authError) {
+    return c.json({ error: authError instanceof Error ? authError.message : 'Sign-in failed' }, 400);
+  }
+});
+
+app.get('/api/auth/me', (c) => {
+  const user = getSessionUser(c);
+  return c.json({ configured: workosConfigured(), user });
+});
+
+app.post('/api/auth/logout', (c) => {
+  clearSessionCookie(c);
+  return c.json({ ok: true });
+});
+
 app.get('/api/health', (c) => c.json({
   ok: true,
   pinecone: pineconeMode(),
@@ -87,6 +137,7 @@ app.get('/api/health', (c) => c.json({
   gemini: geminiConfigured(),
   deepgram: deepgramConfigured(),
   box: boxConfigured(),
+  workos: workosConfigured(),
   corpusSpecies: loadSpecies().length,
 }));
 
@@ -114,7 +165,9 @@ app.get('/api/proof', (c) => {
       box: boxConfigured(),
       openGateway: !!process.env.OPENAI_GATEWAY_URL,
       geminiEmbeddings: geminiConfigured(),
+      workos: workosConfigured(),
     },
+    auth: workosConfigured() ? 'WorkOS AuthKit with PKCE and signed session cookie' : 'not configured',
     rawKeysInEnv,
     zeroRawKeys: rawKeysInEnv.length === 0,
     corpus: {
@@ -155,9 +208,10 @@ app.post('/api/briefing', async (c) => {
   try {
     const notes = await recentJournalNotes(4);
     let memories: Array<{ title: string; text: string }> = [];
-    if (memory.configured) {
+    const briefingMemory = requestMemory(c);
+    if (briefingMemory.configured) {
       try {
-        const hits = await memory.search({ query: 'recent bird sightings field notes yard', topK: 6 });
+        const hits = await briefingMemory.search({ query: 'recent bird sightings field notes yard', topK: 6 });
         memories = hits.map((hit) => ({
           title: String(hit.fields.title || hit.id),
           text: String(hit.fields.body || hit.fields.text || '').slice(0, 400),
@@ -338,11 +392,14 @@ app.post('/api/runs', async (c) => {
     }
   }
 
+  const user = getSessionUser(c);
+  const runMemory = requestMemory(c);
   const run: Run = createRun(input.question, []);
+  if (user) run.observer = { id: user.id, email: user.email, name: user.name };
   if (audioUrl) run.audioUrl = audioUrl;
   if (imageUrl) run.imageUrl = imageUrl;
-  if (audioUrl || imageUrl) touch(run);
-  void runFlock(run, memory, guide, { audioBase64, audioMime, imageBase64, imageMime });
+  if (audioUrl || imageUrl || user) touch(run);
+  void runFlock(run, runMemory, guide, { audioBase64, audioMime, imageBase64, imageMime });
   return c.json(run, 201);
 });
 
@@ -364,14 +421,15 @@ app.post('/api/memory/search', async (c) => {
   const body: any = await c.req.json().catch(() => ({}));
   const query = typeof body.query === 'string' ? body.query.trim() : '';
   if (query.length < 2) return c.json({ error: 'Query is required' }, 400);
-  if (!memory.configured) return c.json({ error: 'Pinecone is not connected' }, 503);
+  const searchMemory = requestMemory(c);
+  if (!searchMemory.configured) return c.json({ error: 'Pinecone is not connected' }, 503);
   try {
-    const hits = await memory.search({
+    const hits = await searchMemory.search({
       query,
       topK: Math.min(Number(body.topK) || 12, 30),
       runId: typeof body.runId === 'string' ? body.runId : undefined,
     });
-    return c.json({ hits, reads: memory.reads });
+    return c.json({ hits, reads: searchMemory.reads });
   } catch (error) {
     return c.json({ error: error instanceof Error ? error.message : 'Search failed' }, 500);
   }

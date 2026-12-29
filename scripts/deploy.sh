@@ -10,6 +10,8 @@ set -euo pipefail
 #   GEMINI_EMBED_GATEWAY_URL    from the Custom API connector for Gemini Embedding 2
 #   DEEPGRAM_GATEWAY_URL        from the Deepgram connector
 #   BOX_GATEWAY_URL             from the Box connector
+#   WORKOS_CLIENT_ID            from the WorkOS dashboard
+#   WORKOS_GATEWAY_URL          from the WorkOS Custom API connector
 # Optional env: OPENAI_MODEL (default: deepseek/deepseek-v4.1-flash-eco)
 
 export MSYS_NO_PATHCONV=1
@@ -21,6 +23,8 @@ OPENAI_MODEL="${OPENAI_MODEL:-deepseek/deepseek-v4.1-flash-eco}"
 : "${GEMINI_EMBED_GATEWAY_URL:?Set GEMINI_EMBED_GATEWAY_URL from the Gemini embeddings Custom API connector}"
 : "${DEEPGRAM_GATEWAY_URL:?Set DEEPGRAM_GATEWAY_URL from the Deepgram connector}"
 : "${BOX_GATEWAY_URL:?Set BOX_GATEWAY_URL from the Box connector}"
+: "${WORKOS_CLIENT_ID:?Set WORKOS_CLIENT_ID from the WorkOS dashboard}"
+: "${WORKOS_GATEWAY_URL:?Set WORKOS_GATEWAY_URL from the WorkOS connector}"
 command -v flyctl >/dev/null || { echo "flyctl is required"; exit 1; }
 
 cd "$(dirname "$0")/.."
@@ -48,6 +52,9 @@ flyctl sprites services register -s "$SPRITE" http \
   -e GEMINI_EMBED_GATEWAY_URL="$GEMINI_EMBED_GATEWAY_URL" \
   -e DEEPGRAM_GATEWAY_URL="$DEEPGRAM_GATEWAY_URL" \
   -e BOX_GATEWAY_URL="$BOX_GATEWAY_URL" \
+  -e WORKOS_CLIENT_ID="$WORKOS_CLIENT_ID" \
+  -e WORKOS_GATEWAY_URL="$WORKOS_GATEWAY_URL" \
+  -e PUBLIC_URL="https://${SPRITE}.sprites.app" \
   -- /usr/local/share/mise/shims/node --import tsx src/server/index.ts
 
 flyctl sprites config update "$SPRITE" --url-auth public --no-auto-idle

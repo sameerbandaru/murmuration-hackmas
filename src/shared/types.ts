@@ -134,6 +134,7 @@ export interface Run {
   audioUrl?: string;
   imageUrl?: string;
   box?: BoxArchive;
+  observer?: { id: string; email: string; name: string };
 }
 
 export interface MemoryHit {

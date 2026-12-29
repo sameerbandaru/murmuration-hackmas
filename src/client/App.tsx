@@ -44,7 +44,15 @@ interface Health {
   gemini?: boolean;
   deepgram?: boolean;
   box?: boolean;
+  workos?: boolean;
   corpusSpecies?: number;
+}
+
+interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  picture?: string;
 }
 
 interface ProofData {
@@ -372,6 +380,8 @@ export default function App() {
   const [journalBusy, setJournalBusy] = useState(false);
   const [proof, setProof] = useState<ProofData | null>(null);
   const [proofBusy, setProofBusy] = useState(false);
+  const [authConfigured, setAuthConfigured] = useState(false);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [memoryQuery, setMemoryQuery] = useState('');
   const [memoryHits, setMemoryHits] = useState<MemoryHit[]>([]);
   const [memoryBusy, setMemoryBusy] = useState(false);
@@ -395,6 +405,10 @@ export default function App() {
     fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => null);
     fetch('/api/runs').then((r) => r.json()).then(setRuns).catch(() => []);
     fetch('/api/demo').then((r) => r.json()).then(setDemo).catch(() => null);
+    fetch('/api/auth/me').then((r) => r.json()).then((data) => {
+      setAuthConfigured(!!data.configured);
+      setAuthUser(data.user || null);
+    }).catch(() => null);
     return () => events.current?.close();
   }, []);
 
@@ -663,6 +677,11 @@ export default function App() {
     return counts;
   }, [run?.traces]);
 
+  const signOut = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null);
+    setAuthUser(null);
+  };
+
   const toggleSweater = () => {
     setSweater((value) => {
       const next = !value;
@@ -696,6 +715,15 @@ export default function App() {
               {runs.map((item) => <option key={item.id} value={item.id}>{item.question.slice(0, 52)}</option>)}
             </select>
           )}
+          {authConfigured && (authUser ? (
+            <span className="auth-chip signed-in">
+              {authUser.picture && <img src={authUser.picture} alt="" />}
+              <span>{authUser.name}</span>
+              <button onClick={signOut}>Sign out</button>
+            </span>
+          ) : (
+            <a className="auth-chip" href="/api/auth/login">Sign in with WorkOS</a>
+          ))}
           <button className={`sweater-toggle ${sweater ? 'active' : ''}`} onClick={toggleSweater}>
             {sweater ? 'Ugly sweater: on' : 'Ugly sweater'}
           </button>
@@ -845,6 +873,7 @@ export default function App() {
           <section className="run-heading">
             <div>
               <span className={`run-status ${run.status}`}><i /> {STATUS_COPY[run.status]}</span>
+              {run.observer && <span className="observer-chip">Observer: {run.observer.name}</span>}
               <h1>{run.question}</h1>
               <div className="run-attachments">
                 {run.imageUrl && <img src={run.imageUrl} alt="Uploaded bird" className="run-photo" />}
@@ -1050,8 +1079,8 @@ export default function App() {
       )}
 
       <footer>
-        <span>Built during Fly.io Hackmas · Runs on a Sprite · 5 live connectors, 0 raw keys</span>
-        <span>Pinecone field guide + memory · Gemini multimodal vectors · hybrid RRF · reranking · Deepgram voice · Box archive</span>
+        <span>Built during Fly.io Hackmas · Runs on a Sprite · 6 live connectors, 0 raw keys</span>
+        <span>Pinecone field guide + memory · Gemini multimodal vectors · hybrid RRF · reranking · Deepgram voice · Box archive · WorkOS identity</span>
       </footer>
     </div>
   );

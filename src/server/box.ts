@@ -31,14 +31,32 @@ let folderCache: { id: string; name: string } | null = null;
 let notesCache: { at: number; notes: BoxJournalNote[] } | null = null;
 
 async function boxJson(pathname: string, init: RequestInit = {}): Promise<any> {
-  const response = await fetch(`${BOX_GATEWAY}${pathname}`, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
-    signal: AbortSignal.timeout(30_000),
-  });
-  const text = await response.text();
-  if (!response.ok) throw new Error(`Box ${response.status}: ${text.slice(0, 300)}`);
-  return text ? JSON.parse(text) : {};
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch(`${BOX_GATEWAY}${pathname}`, {
+        ...init,
+        headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+        signal: AbortSignal.timeout(30_000),
+      });
+      const text = await response.text();
+      if (!response.ok) {
+        const error = new Error(`Box ${response.status}: ${text.slice(0, 300)}`);
+        if (response.status === 429 || response.status >= 500) {
+          lastError = error;
+          await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
+          continue;
+        }
+        throw error;
+      }
+      return text ? JSON.parse(text) : {};
+    } catch (error) {
+      lastError = error;
+      if (attempt === 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Box request failed');
 }
 
 async function ensureFolder(): Promise<{ id: string; name: string }> {
@@ -106,6 +124,7 @@ export function fieldNoteMarkdown(run: Run, answer: Answer): string {
   lines.push('');
   lines.push(`- **Date:** ${new Date(run.createdAt).toISOString()}`);
   lines.push(`- **Flight:** ${run.id}`);
+  if (run.observer) lines.push(`- **Observer:** ${run.observer.name} (${run.observer.email})`);
   if (id) {
     lines.push(`- **Identification:** ${id.commonName} (*${id.scientificName}*)`);
     lines.push(`- **Confidence:** ${Math.round(answer.confidence * 100)}%`);

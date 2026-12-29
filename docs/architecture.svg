@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" font-family="Segoe UI, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 740" width="1100" height="740" font-family="Segoe UI, Arial, sans-serif">
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
       <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
@@ -16,7 +16,7 @@
     </style>
   </defs>
 
-  <rect width="1100" height="720" fill="#ffffff"/>
+  <rect width="1100" height="740" fill="#ffffff"/>
 
   <text x="40" y="42" class="title" font-size="22">Murmuration on Fly Sprites</text>
   <text x="40" y="64" class="sub">Backyard birding flock with a Pinecone multimodal field guide, shared memory, Deepgram voice, and a verified Box journal</text>
@@ -93,6 +93,11 @@
   <text x="818" y="532" class="small">Custom API connector</text>
   <text x="818" y="548" class="small">DeepSeek v4.1 Flash, Ergo fallback</text>
 
+  <rect x="800" y="572" width="260" height="76" class="conn"/>
+  <text x="818" y="598" class="title" font-size="13">WorkOS connector</text>
+  <text x="818" y="618" class="small">Custom API connector</text>
+  <text x="818" y="634" class="small">AuthKit PKCE sign-in, personal yard namespace</text>
+
   <!-- Arrows -->
   <path d="M270 170 L318 170" class="line"/>
   <path d="M740 200 L798 150" class="line"/>
@@ -100,6 +105,7 @@
   <path d="M740 420 L798 344" class="line"/>
   <path d="M720 430 L798 430" class="line"/>
   <path d="M740 520 L798 524" class="line"/>
+  <path d="M740 590 L798 606" class="line"/>
 
-  <text x="40" y="676" class="small">All provider calls pass through the Sprite connector gateway. Keys stay outside the Sprite.</text>
+  <text x="40" y="696" class="small">All provider calls pass through the Sprite connector gateway. Keys stay outside the Sprite.</text>
 </svg>
