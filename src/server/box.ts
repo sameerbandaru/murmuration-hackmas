@@ -5,11 +5,29 @@ import type { Answer, BoxArchive, Run } from '../shared/types.js';
 const BOX_GATEWAY = process.env.BOX_GATEWAY_URL?.replace(/\/$/, '');
 const FOLDER_NAME = 'Murmuration Yard Journal';
 
+export interface BoxJournalEntry {
+  id: string;
+  name: string;
+  kind: 'note' | 'photo' | 'audio' | 'other';
+  createdAt: string;
+  size: number;
+  url: string;
+}
+
+export interface BoxJournalNote {
+  id: string;
+  name: string;
+  createdAt: string;
+  url: string;
+  text: string;
+}
+
 export function boxConfigured(): boolean {
   return !!BOX_GATEWAY;
 }
 
 let folderCache: { id: string; name: string } | null = null;
+let notesCache: { at: number; notes: BoxJournalNote[] } | null = null;
 
 async function boxJson(pathname: string, init: RequestInit = {}): Promise<any> {
   const response = await fetch(`${BOX_GATEWAY}${pathname}`, {
@@ -157,6 +175,61 @@ function slug(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'field-note';
 }
 
+function fileKind(name: string): BoxJournalEntry['kind'] {
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.md')) return 'note';
+  if (/\.(jpe?g|png|webp)$/.test(lower)) return 'photo';
+  if (/\.(mp3|wav|m4a|ogg)$/.test(lower)) return 'audio';
+  return 'other';
+}
+
+export async function listJournal(limit = 24): Promise<{ folderId: string; folderName: string; folderUrl: string; entries: BoxJournalEntry[] }> {
+  if (!BOX_GATEWAY) throw new Error('Box connector is not configured');
+  const folder = await ensureFolder();
+  const data = await boxJson(`/2.0/folders/${folder.id}/items?limit=100&fields=id,type,name,created_at,modified_at,size`);
+  const entries: BoxJournalEntry[] = (data.entries || [])
+    .filter((entry: any) => entry.type === 'file')
+    .map((entry: any) => ({
+      id: String(entry.id),
+      name: String(entry.name),
+      kind: fileKind(String(entry.name)),
+      createdAt: String(entry.created_at || entry.modified_at || ''),
+      size: Number(entry.size || 0),
+      url: `https://app.box.com/file/${entry.id}`,
+    }))
+    .sort((a: BoxJournalEntry, b: BoxJournalEntry) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
+  return {
+    folderId: folder.id,
+    folderName: folder.name,
+    folderUrl: `https://app.box.com/folder/${folder.id}`,
+    entries,
+  };
+}
+
+export async function recentJournalNotes(limit = 3): Promise<BoxJournalNote[]> {
+  if (!BOX_GATEWAY) return [];
+  if (notesCache && Date.now() - notesCache.at < 60_000) return notesCache.notes.slice(0, limit);
+  try {
+    const { entries } = await listJournal(60);
+    const notes: BoxJournalNote[] = [];
+    for (const entry of entries.filter((item) => item.kind === 'note').slice(0, limit)) {
+      try {
+        const response = await fetch(`${BOX_GATEWAY}/2.0/files/${entry.id}/content`, { signal: AbortSignal.timeout(20_000) });
+        if (!response.ok) continue;
+        const text = (await response.text()).replace(/\r/g, '').trim().slice(0, 2200);
+        if (text) notes.push({ id: entry.id, name: entry.name, createdAt: entry.createdAt, url: entry.url, text });
+      } catch {
+        // A missing or unreadable note should not block a flight.
+      }
+    }
+    notesCache = { at: Date.now(), notes };
+    return notes.slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
 export async function archiveFieldNote(run: Run, answer: Answer): Promise<BoxArchive | null> {
   if (!BOX_GATEWAY) return null;
   try {
@@ -184,6 +257,7 @@ export async function archiveFieldNote(run: Run, answer: Answer): Promise<BoxArc
       files.push({ ...audio, type: 'audio' });
     }
 
+    notesCache = null;
     return {
       folderId: folder.id,
       folderName: folder.name,

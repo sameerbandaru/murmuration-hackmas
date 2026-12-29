@@ -12,7 +12,7 @@ import type {
 } from '../shared/types.js';
 import { AGENTS } from '../shared/types.js';
 import type { BirdGuide } from './birds.js';
-import { archiveFieldNote } from './box.js';
+import { archiveFieldNote, recentJournalNotes } from './box.js';
 import { generateJSON, jsonOnly } from './llm.js';
 import type { PineconeMemory } from './pinecone.js';
 import { publish, touch } from './runStore.js';
@@ -154,7 +154,7 @@ async function recallPriorMemory(run: Run, memory: PineconeMemory): Promise<Trac
   return prior;
 }
 
-async function investigate(run: Run, agent: AgentId, sources: Source[], prior: Trace[]): Promise<Trace[]> {
+async function investigate(run: Run, agent: AgentId, sources: Source[], prior: Trace[], boxJournal: string): Promise<Trace[]> {
   const profile = AGENTS[agent];
   const lens: Record<AgentId, string> = {
     scout: 'Focus on field marks and vocalizations: colors, crest, bill shape, tail, size, song and call. Name the single strongest candidate and the exact marks that support it. Cite the source IDs that carry those marks.',
@@ -173,6 +173,9 @@ ${sourceDigest(sources)}
 
 Relevant memories from earlier flights in this yard:
 ${prior.length ? traceDigest(prior) : 'No earlier memories yet.'}
+
+Earlier field notes archived in this yard's Box journal:
+${boxJournal || 'No earlier Box field notes yet.'}
 
 Your lens: ${lens[agent]}
 
@@ -312,6 +315,7 @@ async function synthesize(
   traces: Trace[],
   prior: Trace[],
   memory: PineconeMemory,
+  boxJournal: string,
 ): Promise<Answer> {
   let ranked = traces;
   try {
@@ -334,6 +338,9 @@ ${traceDigest(ranked)}
 
 Earlier memories recalled for this flight:
 ${prior.length ? traceDigest(prior) : 'None.'}
+
+Earlier field notes archived in this yard's Box journal:
+${boxJournal || 'None.'}
 
 Pick the most likely candidate species and explain the identification. Preserve real disagreement instead of forcing consensus. Do not invent facts or citations. Cite source IDs in citationIds. Mention earlier memory only if it genuinely changes or reinforces the identification.
 Return JSON:
@@ -365,7 +372,9 @@ Return JSON:
     })),
     confidence,
     citations,
-    memoryNote: result.memoryNote || (prior.length ? `Recalled ${prior.length} relevant traces from earlier flights in this yard.` : undefined),
+    memoryNote: result.memoryNote || (prior.length
+      ? `Recalled ${prior.length} relevant traces from earlier flights in this yard.`
+      : (boxJournal ? 'Used earlier field notes from your Box yard journal.' : undefined)),
     identification: buildIdentification(chosen, result.alternatives, confidence, sources),
   };
 }
@@ -439,17 +448,24 @@ export async function runFlock(
     run.stats.birdCandidates = sources.length;
     touch(run);
 
-    status(run, 'recalling', 'Checking your past yard sightings in Pinecone.');
+    status(run, 'recalling', 'Checking your past yard sightings in Pinecone and your Box journal.');
     const prior = await recallPriorMemory(run, memory);
     for (const trace of prior) {
       run.traces.push({ ...trace, id: `recall_${trace.id}` });
+    }
+    let boxJournal = '';
+    try {
+      const notes = await recentJournalNotes(3);
+      boxJournal = notes.map((note) => `[${note.name} | ${note.createdAt.slice(0, 10)}]\n${note.text}`).join('\n\n---\n\n');
+    } catch {
+      boxJournal = '';
     }
     syncStats(run, memory);
 
     status(run, 'flocking', 'Three agents are weighing field marks, lookalikes, and habitat.');
     const agentIds = Object.keys(AGENTS) as AgentId[];
     const settled = await Promise.allSettled(
-      agentIds.map((agent) => investigate(run, agent, sources, prior))
+      agentIds.map((agent) => investigate(run, agent, sources, prior, boxJournal))
     );
     const firstRound = settled.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
     if (!firstRound.length) {
@@ -478,7 +494,7 @@ export async function runFlock(
     const allFindings = [...firstRound, ...secondRound];
     let answer: Answer;
     try {
-      answer = await synthesize(run, sources, allFindings, prior, memory);
+      answer = await synthesize(run, sources, allFindings, prior, memory, boxJournal);
     } catch (error) {
       console.error('synthesis failed:', error);
       publish(run.id, 'status', {

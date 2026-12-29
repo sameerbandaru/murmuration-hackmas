@@ -443,3 +443,21 @@ footer { min-height: 48px; padding: 14px clamp(20px, 3.5vw, 58px); border-top: 1
 .demo-photo { width: 100%; height: 112px; object-fit: cover; border-radius: 12px; margin: 6px 0 4px; }
 .run-attachments { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .run-photo { width: 78px; height: 78px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line-strong); }
+
+.journal-panel { padding: 18px 20px 24px; }
+.journal-folder-link { margin-bottom: 12px; }
+.journal-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.journal-entry {
+  display: flex; align-items: center; gap: 9px; padding: 9px 11px;
+  border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2);
+  text-decoration: none; font-size: 12.5px;
+}
+.journal-entry:hover { border-color: var(--line-strong); }
+.journal-entry small { margin-left: auto; color: var(--muted); font-size: 10.5px; white-space: nowrap; }
+.journal-kind {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 6px; background: rgba(128, 207, 255, 0.12); color: var(--blue); flex: none;
+}
+.journal-kind.photo { background: rgba(215, 255, 100, 0.12); color: var(--lime); }
+.journal-kind.audio { background: rgba(255, 138, 102, 0.14); color: var(--orange); }
+.journal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

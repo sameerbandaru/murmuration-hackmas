@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { BirdGuide, geminiConfigured, loadSpecies } from './birds.js';
-import { boxConfigured } from './box.js';
+import { boxConfigured, listJournal } from './box.js';
 import { DEMO_AUDIO_URL, DEMO_IMAGE_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
 import { runFlock } from './flock.js';
 import { modelName } from './llm.js';
@@ -98,6 +98,16 @@ app.get('/api/demo', (c) => c.json({
 }));
 
 app.get('/api/birds/species', (c) => c.json(loadSpecies()));
+
+app.get('/api/box/journal', async (c) => {
+  if (!boxConfigured()) return c.json({ configured: false, entries: [] });
+  try {
+    const journal = await listJournal(24);
+    return c.json({ configured: true, ...journal });
+  } catch (error) {
+    return c.json({ configured: true, error: error instanceof Error ? error.message : 'Box journal unavailable', entries: [] }, 200);
+  }
+});
 
 app.post('/api/birds/ingest', async (c) => {
   try {

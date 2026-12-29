@@ -319,7 +319,9 @@ export default function App() {
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<'log' | 'memory'>('log');
+  const [tab, setTab] = useState<'log' | 'memory' | 'journal'>('log');
+  const [journal, setJournal] = useState<{ folderName?: string; folderUrl?: string; entries: Array<{ id: string; name: string; kind: string; createdAt: string; size: number; url: string }> } | null>(null);
+  const [journalBusy, setJournalBusy] = useState(false);
   const [memoryQuery, setMemoryQuery] = useState('');
   const [memoryHits, setMemoryHits] = useState<MemoryHit[]>([]);
   const [memoryBusy, setMemoryBusy] = useState(false);
@@ -524,6 +526,22 @@ export default function App() {
     } finally {
       setMemoryBusy(false);
     }
+  };
+
+  const loadJournal = async () => {
+    setJournalBusy(true);
+    try {
+      const response = await fetch('/api/box/journal');
+      const data = await response.json();
+      setJournal(data);
+    } finally {
+      setJournalBusy(false);
+    }
+  };
+
+  const openTab = (next: 'log' | 'memory' | 'journal') => {
+    setTab(next);
+    if (next === 'journal') void loadJournal();
   };
 
   const searchGuide = async () => {
@@ -732,11 +750,14 @@ export default function App() {
           <div className="content-grid">
             <section className="panel trace-panel">
               <div className="panel-tabs">
-                <button className={tab === 'log' ? 'active' : ''} onClick={() => setTab('log')}>
+                <button className={tab === 'log' ? 'active' : ''} onClick={() => openTab('log')}>
                   <Radio size={14} /> Flight log <em>{run.traces.length}</em>
                 </button>
-                <button className={tab === 'memory' ? 'active' : ''} onClick={() => setTab('memory')}>
+                <button className={tab === 'memory' ? 'active' : ''} onClick={() => openTab('memory')}>
                   <Database size={14} /> Pinecone memory & field guide
+                </button>
+                <button className={tab === 'journal' ? 'active' : ''} onClick={() => openTab('journal')}>
+                  <BookOpen size={14} /> Box journal
                 </button>
               </div>
 
@@ -747,7 +768,7 @@ export default function App() {
                   )}
                   {[...run.traces].reverse().map((trace) => <TraceCard key={trace.id} trace={trace} sources={run.sources} />)}
                 </div>
-              ) : (
+              ) : tab === 'memory' ? (
                 <div className="memory-explorer">
                   <p className="memory-explainer">
                     Query the same shared memory the agents use. The flock writes traces into Pinecone with <strong>hosted embeddings + BM25 full-text</strong> fused by RRF.
@@ -820,6 +841,31 @@ export default function App() {
                       ))}
                     </div>
                   </div>
+                </div>
+              ) : (
+                <div className="journal-panel">
+                  <p className="memory-explainer">
+                    Every completed field note, species photo, and recording is archived to Box. Earlier notes are also read back into the flock's context on new flights.
+                  </p>
+                  {journalBusy && <div className="empty-log"><Loader2 className="spin" size={18} /> Opening your Box journal…</div>}
+                  {!journalBusy && journal?.folderUrl && (
+                    <a className="box-folder journal-folder-link" href={journal.folderUrl} target="_blank" rel="noreferrer">
+                      Open {journal.folderName || 'Murmuration Yard Journal'} in Box <ExternalLink size={12} />
+                    </a>
+                  )}
+                  <div className="journal-list">
+                    {(journal?.entries || []).map((entry) => (
+                      <a className="journal-entry" key={entry.id} href={entry.url} target="_blank" rel="noreferrer">
+                        <span className={`journal-kind ${entry.kind}`}>{entry.kind}</span>
+                        <span className="journal-name">{entry.name}</span>
+                        <small>{entry.createdAt ? new Date(entry.createdAt).toLocaleDateString() : ''}</small>
+                        <ExternalLink size={11} />
+                      </a>
+                    ))}
+                  </div>
+                  {!journalBusy && journal && !(journal.entries || []).length && (
+                    <div className="memory-empty"><BookOpen size={24} /><p>No Box journal entries yet. Complete a flight to archive the first field note.</p></div>
+                  )}
                 </div>
               )}
             </section>
