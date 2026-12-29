@@ -355,6 +355,7 @@ export default function App() {
   const [demo, setDemo] = useState<DemoInfo | null>(null);
   const [briefing, setBriefing] = useState<{ text: string; sources?: { boxNotes: number; memories: number } } | null>(null);
   const [briefingBusy, setBriefingBusy] = useState(false);
+  const [sweater, setSweater] = useState(false);
   const events = useRef<EventSource | null>(null);
   const briefingAudio = useRef<HTMLAudioElement | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -363,6 +364,7 @@ export default function App() {
   const photoInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    try { setSweater(window.localStorage.getItem('murmuration-sweater') === '1'); } catch { /* storage may be unavailable */ }
     fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => null);
     fetch('/api/runs').then((r) => r.json()).then(setRuns).catch(() => []);
     fetch('/api/demo').then((r) => r.json()).then(setDemo).catch(() => null);
@@ -623,6 +625,14 @@ export default function App() {
     return counts;
   }, [run?.traces]);
 
+  const toggleSweater = () => {
+    setSweater((value) => {
+      const next = !value;
+      try { window.localStorage.setItem('murmuration-sweater', next ? '1' : '0'); } catch { /* storage may be unavailable */ }
+      return next;
+    });
+  };
+
   const pineconeLabel = health?.pinecone === 'connector'
     ? 'Pinecone connector'
     : health?.pinecone === 'api-key'
@@ -630,7 +640,7 @@ export default function App() {
       : 'Pinecone not connected';
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${sweater ? 'ugly-sweater' : ''}`}>
       <header className="topbar">
         <button className="brand" onClick={newFlight}>
           <BirdMark size={27} />
@@ -648,6 +658,9 @@ export default function App() {
               {runs.map((item) => <option key={item.id} value={item.id}>{item.question.slice(0, 52)}</option>)}
             </select>
           )}
+          <button className={`sweater-toggle ${sweater ? 'active' : ''}`} onClick={toggleSweater}>
+            {sweater ? 'Ugly sweater: on' : 'Ugly sweater'}
+          </button>
           <span className={`connection ${health?.pinecone || 'none'}`}>
             <i /> {pineconeLabel}
           </span>

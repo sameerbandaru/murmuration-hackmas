@@ -20,6 +20,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 - **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements. Scout and Weaver run on DeepSeek v4.1 Flash while the Skeptic runs on Amazon Ergo 1.0 through the same OpenGateway connector, so the challenge comes from an independent model.
 - **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory, and earlier Box field notes are read back into the flock's context.
 - **Spoken yard briefing:** one click combines recent Box field notes with Pinecone memories and reads a short update aloud through Deepgram.
+- **Ugly sweater mode:** the top bar toggle dresses the app in a knitted red, green, and gold theme for the holiday award.
 - **The UI exposes the retrieval layer:** per-signal ranks (BM25, hosted semantic, Gemini text, audio vector, rerank) are shown on every candidate and in the field-guide explorer.
 - **Five live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), Box (archives every field note, species photo, and recording, and reads earlier notes back into new flights), OpenGateway (OpenAI-compatible LLM), and Gemini Embedding 2 (text/audio/photo vectors).
 
