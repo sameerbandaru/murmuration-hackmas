@@ -7,7 +7,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { BirdGuide, geminiConfigured, loadSpecies } from './birds.js';
 import { boxConfigured } from './box.js';
-import { DEMO_AUDIO_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
+import { DEMO_AUDIO_URL, DEMO_IMAGE_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
 import { runFlock } from './flock.js';
 import { modelName } from './llm.js';
 import { PineconeMemory, pineconeMode } from './pinecone.js';
@@ -31,6 +31,14 @@ function findDemoAudio(): string | null {
   const candidates = [
     path.join(process.cwd(), 'dist', 'client', 'birds', 'audio', 'demo_cardinal.mp3'),
     path.join(process.cwd(), 'src', 'client', 'public', 'birds', 'audio', 'demo_cardinal.mp3'),
+  ];
+  return candidates.find((candidate) => existsSync(candidate)) || null;
+}
+
+function findDemoImage(): string | null {
+  const candidates = [
+    path.join(process.cwd(), 'dist', 'client', 'birds', 'img', 'northern_cardinal.jpg'),
+    path.join(process.cwd(), 'src', 'client', 'public', 'birds', 'img', 'northern_cardinal.jpg'),
   ];
   return candidates.find((candidate) => existsSync(candidate)) || null;
 }
@@ -84,6 +92,7 @@ app.get('/api/health', (c) => c.json({
 app.get('/api/demo', (c) => c.json({
   question: DEMO_QUESTION,
   audioUrl: DEMO_AUDIO_URL,
+  imageUrl: DEMO_IMAGE_URL,
   sources: DEMO_SOURCES,
   speciesCount: loadSpecies().length,
 }));
@@ -103,12 +112,15 @@ app.post('/api/birds/search', async (c) => {
   const body: any = await c.req.json().catch(() => ({}));
   const text = typeof body.query === 'string' ? body.query.trim() : '';
   const audioBase64 = typeof body.audioBase64 === 'string' ? body.audioBase64 : undefined;
-  if (!text && !audioBase64) return c.json({ error: 'Query or audio is required' }, 400);
+  const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64 : undefined;
+  if (!text && !audioBase64 && !imageBase64) return c.json({ error: 'Query, audio, or image is required' }, 400);
   try {
     const result = await guide.search({
       text,
       audioBase64,
       audioMime: typeof body.audioMime === 'string' ? body.audioMime : undefined,
+      imageBase64,
+      imageMime: typeof body.imageMime === 'string' ? body.imageMime : undefined,
       topK: Math.min(Number(body.topK) || 8, 12),
     });
     return c.json(result);
@@ -157,6 +169,8 @@ const createRunSchema = z.object({
   question: z.string().min(5).max(800),
   audioBase64: z.string().max(22_000_000).optional(),
   audioMime: z.string().max(80).optional(),
+  imageBase64: z.string().max(15_000_000).optional(),
+  imageMime: z.string().max(80).optional(),
   demo: z.boolean().default(false),
 });
 
@@ -168,6 +182,9 @@ app.post('/api/runs', async (c) => {
   let audioBase64: string | undefined;
   let audioMime: string | undefined;
   let audioUrl: string | undefined;
+  let imageBase64: string | undefined;
+  let imageMime: string | undefined;
+  let imageUrl: string | undefined;
 
   if (input.demo) {
     const demoPath = findDemoAudio();
@@ -176,23 +193,39 @@ app.post('/api/runs', async (c) => {
       audioMime = 'audio/mpeg';
     }
     audioUrl = DEMO_AUDIO_URL;
-  } else if (input.audioBase64) {
-    const mime = input.audioMime || 'audio/webm';
-    const ext = mime.includes('wav') ? 'wav' : mime.includes('mpeg') || mime.includes('mp3') ? 'mp3'
-      : mime.includes('ogg') ? 'ogg' : mime.includes('mp4') || mime.includes('m4a') ? 'm4a' : 'webm';
-    const filename = `${nanoid(10)}.${ext}`;
-    writeFileSync(path.join(UPLOAD_DIR, filename), Buffer.from(input.audioBase64, 'base64'));
-    audioUrl = `/api/uploads/${filename}`;
-    audioBase64 = input.audioBase64;
-    audioMime = mime;
+    const demoImage = findDemoImage();
+    if (demoImage) {
+      imageBase64 = readFileSync(demoImage).toString('base64');
+      imageMime = 'image/jpeg';
+    }
+    imageUrl = DEMO_IMAGE_URL;
+  } else {
+    if (input.audioBase64) {
+      const mime = input.audioMime || 'audio/webm';
+      const ext = mime.includes('wav') ? 'wav' : mime.includes('mpeg') || mime.includes('mp3') ? 'mp3'
+        : mime.includes('ogg') ? 'ogg' : mime.includes('mp4') || mime.includes('m4a') ? 'm4a' : 'webm';
+      const filename = `${nanoid(10)}.${ext}`;
+      writeFileSync(path.join(UPLOAD_DIR, filename), Buffer.from(input.audioBase64, 'base64'));
+      audioUrl = `/api/uploads/${filename}`;
+      audioBase64 = input.audioBase64;
+      audioMime = mime;
+    }
+    if (input.imageBase64) {
+      const mime = input.imageMime || 'image/jpeg';
+      const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
+      const filename = `${nanoid(10)}.${ext}`;
+      writeFileSync(path.join(UPLOAD_DIR, filename), Buffer.from(input.imageBase64, 'base64'));
+      imageUrl = `/api/uploads/${filename}`;
+      imageBase64 = input.imageBase64;
+      imageMime = mime;
+    }
   }
 
   const run: Run = createRun(input.question, []);
-  if (audioUrl) {
-    run.audioUrl = audioUrl;
-    touch(run);
-  }
-  void runFlock(run, memory, guide, { audioBase64, audioMime });
+  if (audioUrl) run.audioUrl = audioUrl;
+  if (imageUrl) run.imageUrl = imageUrl;
+  if (audioUrl || imageUrl) touch(run);
+  void runFlock(run, memory, guide, { audioBase64, audioMime, imageBase64, imageMime });
   return c.json(run, 201);
 });
 
@@ -202,7 +235,9 @@ app.get('/api/uploads/:file', (c) => {
   if (!existsSync(full)) return c.json({ error: 'Not found' }, 404);
   const ext = path.extname(file).toLowerCase();
   const type = ext === '.mp3' ? 'audio/mpeg' : ext === '.wav' ? 'audio/wav'
-    : ext === '.ogg' ? 'audio/ogg' : ext === '.m4a' ? 'audio/mp4' : 'audio/webm';
+    : ext === '.ogg' ? 'audio/ogg' : ext === '.m4a' ? 'audio/mp4'
+    : ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.png' ? 'image/png'
+    : ext === '.webp' ? 'image/webp' : 'audio/webm';
   return new Response(new Uint8Array(readFileSync(full)), {
     headers: { 'Content-Type': type, 'Cache-Control': 'no-store' },
   });

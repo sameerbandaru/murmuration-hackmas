@@ -50,6 +50,7 @@ interface Health {
 interface DemoInfo {
   question: string;
   audioUrl?: string;
+  imageUrl?: string;
   speciesCount?: number;
   sources?: Source[];
 }
@@ -136,6 +137,7 @@ function RankChips({ candidate }: { candidate: BirdCandidate }) {
     ['BM25', r.lexical],
     ['Gemini text', r.gemini],
     ['audio vector', r.audio],
+    ['photo vector', r.image],
   ];
   return (
     <div className="hit-ranks">
@@ -310,6 +312,10 @@ export default function App() {
   const [audioBase64, setAudioBase64] = useState<string | null>(null);
   const [audioMime, setAudioMime] = useState<string | null>(null);
   const [audioName, setAudioName] = useState('');
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
+  const [imageMime, setImageMime] = useState<string | null>(null);
+  const [imageName, setImageName] = useState('');
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -326,6 +332,7 @@ export default function App() {
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const photoInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => null);
@@ -405,6 +412,10 @@ export default function App() {
         body.audioBase64 = audioBase64;
         body.audioMime = audioMime || 'audio/webm';
       }
+      if (!useDemo && imageBase64) {
+        body.imageBase64 = imageBase64;
+        body.imageMime = imageMime || 'image/jpeg';
+      }
       const response = await fetch('/api/runs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -436,6 +447,27 @@ export default function App() {
     } catch {
       alert('Could not read that audio file.');
     }
+  };
+
+  const onPickImage = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const { base64, mime } = await fileToBase64(file);
+      setImageBase64(base64);
+      setImageMime(mime || 'image/jpeg');
+      setImageName(file.name);
+      setImagePreview(URL.createObjectURL(file));
+    } catch {
+      alert('Could not read that photo.');
+    }
+  };
+
+  const clearImage = () => {
+    setImageBase64(null);
+    setImageMime(null);
+    setImageName('');
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImagePreview(null);
   };
 
   const toggleRecording = async () => {
@@ -586,8 +618,18 @@ export default function App() {
                   style={{ display: 'none' }}
                   onChange={(event) => onPickAudio(event.target.files?.[0] || null)}
                 />
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={(event) => onPickImage(event.target.files?.[0] || null)}
+                />
+                <button className="note-toggle" onClick={() => photoInput.current?.click()}>
+                  <Upload size={15} /> {imageName ? `Photo: ${imageName.slice(0, 22)}` : 'Add a photo (optional)'}
+                </button>
                 <button className="note-toggle" onClick={() => fileInput.current?.click()}>
-                  <Upload size={15} /> {audioName ? `Audio: ${audioName.slice(0, 28)}` : 'Add a recording (optional)'}
+                  <Upload size={15} /> {audioName ? `Audio: ${audioName.slice(0, 22)}` : 'Add a recording (optional)'}
                 </button>
                 <button className={`note-toggle ${recording ? 'recording' : ''}`} onClick={toggleRecording} disabled={transcribing}>
                   {transcribing ? <Loader2 className="spin" size={15} /> : recording ? <Square size={15} /> : <Mic size={15} />}
@@ -598,7 +640,21 @@ export default function App() {
                     Remove audio
                   </button>
                 )}
+                {imageBase64 && (
+                  <button className="note-toggle" onClick={clearImage}>
+                    Remove photo
+                  </button>
+                )}
               </div>
+              {(imagePreview || audioName) && (
+                <div className="attach-preview">
+                  {imagePreview && <img src={imagePreview} alt="Your bird photo" />}
+                  <span>
+                    {imagePreview ? 'Photo will be embedded with Gemini Embedding 2 and searched in Pinecone. ' : ''}
+                    {audioName ? 'Recording will be embedded and searched too.' : ''}
+                  </span>
+                </div>
+              )}
               <div className="launch-row">
                 <button className="primary" disabled={!question.trim() || busy} onClick={() => startRun(false)}>
                   {busy ? <Loader2 className="spin" size={18} /> : <Zap size={18} />}
@@ -630,8 +686,9 @@ export default function App() {
               <div className="demo-card">
                 <span className="eyebrow">Try the signature flight</span>
                 <h2>{demo.question}</h2>
+                {demo.imageUrl && <img src={demo.imageUrl} alt="Northern cardinal" className="demo-photo" />}
                 {demo.audioUrl && <audio controls src={demo.audioUrl} preload="none" className="demo-audio" />}
-                <p>{demo.speciesCount || 50} North American species · Wikipedia field guide · Gemini multimodal vectors · Pinecone hybrid search</p>
+                <p>{demo.speciesCount || 50} North American species · Wikipedia field guide · Gemini multimodal text/audio/photo vectors · Pinecone hybrid search</p>
                 <button onClick={() => startRun(true)} disabled={busy}>
                   Fly the demo <ArrowRight size={16} />
                 </button>
@@ -645,7 +702,10 @@ export default function App() {
             <div>
               <span className={`run-status ${run.status}`}><i /> {STATUS_COPY[run.status]}</span>
               <h1>{run.question}</h1>
-              {run.audioUrl && <audio controls src={run.audioUrl} preload="none" className="run-audio" />}
+              <div className="run-attachments">
+                {run.imageUrl && <img src={run.imageUrl} alt="Uploaded bird" className="run-photo" />}
+                {run.audioUrl && <audio controls src={run.audioUrl} preload="none" className="run-audio" />}
+              </div>
             </div>
             <div className="run-stats">
               <span><Database size={14} /> {run.stats.pineconeWrites} writes</span>

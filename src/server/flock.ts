@@ -78,6 +78,7 @@ function sourceDigest(sources: Source[]): string {
       r.lexical ? `bm25 #${r.lexical}` : '',
       r.gemini ? `gemini-text #${r.gemini}` : '',
       r.audio ? `audio-vector #${r.audio}` : '',
+      r.image ? `photo-vector #${r.image}` : '',
     ].filter(Boolean).join(', ');
     const audio = source.audio?.length
       ? `\nField recordings: ${source.audio.map((a) => `${a.title || a.url} (${a.credit || 'unknown recordist'}, ${a.license || 'see source'})`).join('; ')}`
@@ -164,10 +165,10 @@ async function investigate(run: Run, agent: AgentId, sources: Source[], prior: T
   const prompt = jsonOnly(`You are ${profile.name}, one investigator in a flock of backyard-birding agents.
 Your specialty: ${profile.role}
 
-A person described a bird they saw or heard in their yard${run.audioUrl ? ' and attached a short recording of its sound' : ''}.
+A person described a bird they saw or heard in their yard${run.audioUrl ? ' and attached a short recording of its sound' : ''}${run.imageUrl ? ' and attached a photo' : ''}.
 Their field note: "${run.question}"
 
-Pinecone retrieved these candidate species from a curated North American bird field guide using BM25 full-text, hosted llama embeddings, Gemini multimodal embeddings, and bge reranking. The candidates are ordered by the retrieval pipeline — but the ordering is evidence, not a verdict.
+Pinecone retrieved these candidate species from a curated North American bird field guide using BM25 full-text, hosted llama embeddings, Gemini multimodal embeddings (text, audio, photo), and bge reranking. The candidates are ordered by the retrieval pipeline — but the ordering is evidence, not a verdict.
 ${sourceDigest(sources)}
 
 Relevant memories from earlier flights in this yard:
@@ -404,7 +405,7 @@ export async function runFlock(
   run: Run,
   memory: PineconeMemory,
   guide: BirdGuide,
-  options: { audioBase64?: string; audioMime?: string } = {},
+  options: { audioBase64?: string; audioMime?: string; imageBase64?: string; imageMime?: string } = {},
 ): Promise<void> {
   try {
     if (!memory.configured) {
@@ -416,6 +417,8 @@ export async function runFlock(
       text: run.question,
       audioBase64: options.audioBase64,
       audioMime: options.audioMime,
+      imageBase64: options.imageBase64,
+      imageMime: options.imageMime,
       topK: 6,
     });
     const sources: Source[] = search.candidates.map((candidate) => ({

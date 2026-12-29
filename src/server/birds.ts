@@ -212,14 +212,22 @@ export class BirdGuide {
     };
   }
 
-  async search(options: { text?: string; audioBase64?: string; audioMime?: string; topK?: number }): Promise<{
-    query: { text: string; hasAudio: boolean };
+  async search(options: {
+    text?: string;
+    audioBase64?: string;
+    audioMime?: string;
+    imageBase64?: string;
+    imageMime?: string;
+    topK?: number;
+  }): Promise<{
+    query: { text: string; hasAudio: boolean; hasImage: boolean };
     candidates: BirdCandidate[];
-    raw: { textHits: number; geminiTextHits: number; audioHits: number; reranked: boolean };
+    raw: { textHits: number; geminiTextHits: number; audioHits: number; imageHits: number; reranked: boolean };
   }> {
     const text = (options.text || '').trim();
     const hasAudio = !!options.audioBase64;
-    if (!text && !hasAudio) throw new Error('Give the flock a description or an audio clip.');
+    const hasImage = !!options.imageBase64;
+    if (!text && !hasAudio && !hasImage) throw new Error('Give the flock a description, an audio clip, or a photo.');
     if (!this.memory.configured) throw new Error('Pinecone is not connected.');
     if (!corpusCache) loadCorpus();
     const species = speciesMap();
@@ -249,7 +257,7 @@ export class BirdGuide {
       if (typeof current !== 'number' || rank < current) (c.ranks as any)[key] = rank;
     };
 
-    const raw = { textHits: 0, geminiTextHits: 0, audioHits: 0, reranked: false };
+    const raw = { textHits: 0, geminiTextHits: 0, audioHits: 0, imageHits: 0, reranked: false };
 
     // Signal 1 + 2: Pinecone hosted hybrid (BM25 full-text + llama-text-embed-v2) in the text index.
     if (text) {
@@ -328,8 +336,34 @@ export class BirdGuide {
       }
     }
 
+    // Signal 5: Gemini Embedding 2 image vector (photo of the bird) in the same field index.
+    if (options.imageBase64 && geminiConfigured()) {
+      try {
+        await this.memory.ensureIndexNamed(FIELD_INDEX, FIELD_SCHEMA);
+        const imageVec = await embedParts([{
+          inline_data: { mime_type: options.imageMime || 'image/jpeg', data: options.imageBase64 },
+        }]);
+        const result = await this.memory.searchRaw(FIELD_INDEX, BIRDS_NAMESPACE, {
+          top_k: 16,
+          score_by: [{ type: 'dense_vector', fields: ['embedding'], values: imageVec, alias: 'image' }],
+          include_fields: INCLUDE_FIELDS,
+        });
+        this.memory.reads++;
+        const matches = result.matches || [];
+        raw.imageHits = matches.length;
+        matches.forEach((match: any, index: number) => {
+          const c = get(match);
+          if (!c) return;
+          const rank = match.doc_type === 'image' ? index + 1 : index + 4;
+          setRank(c, 'image', rank);
+        });
+      } catch (error) {
+        console.error('bird image search failed', error);
+      }
+    }
+
     const weights: Array<[keyof SourceRanks, number]> = [
-      ['semantic', 1.0], ['lexical', 0.8], ['gemini', 1.0], ['audio', 0.35],
+      ['semantic', 1.0], ['lexical', 0.8], ['gemini', 1.0], ['audio', 0.35], ['image', 0.6],
     ];
     for (const c of candidates.values()) {
       let score = 0;
@@ -367,7 +401,7 @@ export class BirdGuide {
     }
 
     return {
-      query: { text, hasAudio },
+      query: { text, hasAudio, hasImage },
       candidates: list.slice(0, options.topK || 6),
       raw,
     };

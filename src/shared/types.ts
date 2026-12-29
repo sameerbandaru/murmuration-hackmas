@@ -23,6 +23,7 @@ export interface SourceRanks {
   semantic?: number | null;
   gemini?: number | null;
   audio?: number | null;
+  image?: number | null;
   rerank?: number | null;
   rrf?: number;
 }
@@ -129,6 +130,7 @@ export interface Run {
   stats: RunStats;
   error?: string;
   audioUrl?: string;
+  imageUrl?: string;
   box?: BoxArchive;
 }
 

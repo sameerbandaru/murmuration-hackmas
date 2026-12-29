@@ -2,7 +2,7 @@
 
 **Don't ask one bot. Release a flock.**
 
-Murmuration is a personal backyard-birding agent that runs on a [Fly Sprite](https://fly.io/sprites). Describe a bird you saw or heard—or drop in a recording—and three investigators (Scout, Skeptic, Weaver) search a curated North American bird field guide in [Pinecone](https://www.pinecone.io/), argue through a shared memory, and leave you a cited field note with the dissent intact.
+Murmuration is a personal backyard-birding agent that runs on a [Fly Sprite](https://fly.io/sprites). Describe a bird you saw or heard, drop in a recording, or attach a photo, and three investigators (Scout, Skeptic, Weaver) search a curated North American bird field guide in [Pinecone](https://www.pinecone.io/), argue through a shared memory, and leave you a cited field note with the dissent intact.
 
 **Live demo:** [https://murmuration-cak42.sprites.app](https://murmuration-cak42.sprites.app)  
 **Source:** [github.com/sameerbandaru/murmuration-hackmas](https://github.com/sameerbandaru/murmuration-hackmas)
@@ -15,7 +15,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 
 - **Two Pinecone Documents indexes, four retrieval signals:**
   - `murmuration-birds` — hosted hybrid search: BM25 full-text + Pinecone-hosted `llama-text-embed-v2` embeddings, fused with RRF.
-  - `murmuration-field` — `dense_vector` field holding **Gemini Embedding 2** multimodal vectors for 50 species descriptions **and 93 real bird recordings** (audio and text in one semantic space).
+  - `murmuration-field` — `dense_vector` field holding **Gemini Embedding 2** multimodal vectors for 50 species descriptions, **93 real bird recordings**, and **49 reference photos** (text, audio, and image in one semantic space).
   - The app fuses both with RRF and reranks species with Pinecone's hosted `bge-reranker-v2-m3`.
 - **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements.
 - **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory.
@@ -67,7 +67,7 @@ Outputs `data/birds/corpus.json`, `data/birds/species.json`, and assets under `s
 - `GET /api/health` — connectors, indexes, model, corpus size
 - `GET /api/demo` — signature demo field note + audio
 - `GET /api/birds/species` — species index
-- `POST /api/birds/search` — inspect field-guide retrieval (`query` and/or `audioBase64`)
+- `POST /api/birds/search` — inspect field-guide retrieval (`query`, `audioBase64`, and/or `imageBase64`)
 - `POST /api/birds/ingest` — idempotent corpus upsert into Pinecone
 - `POST /api/runs` — start a flight (`question`, optional `audioBase64` + `audioMime`, or `demo: true`)
 - `GET /api/runs/:id` — run state, traces, sources, answer
@@ -107,7 +107,7 @@ export SPRITE=murmuration
 
 ## Demo script (about 60 seconds)
 
-1. Open the live Sprite and hit **Fly the demo** (Northern Cardinal description + real recording).
+1. Open the live Sprite and hit **Fly the demo** (Northern Cardinal description + real recording + photo).
 2. Point out the species card: Northern Cardinal, confidence, recording credit, Wikipedia link.
 3. Open **Pinecone memory & field guide** and show per-signal ranks on the candidates (BM25, hosted semantic, Gemini text, audio vector, rerank).
 4. Switch to the flight log: Scout's field-mark case, Skeptic's confusion species, Weaver's habitat/memory note, and the cross-examination challenges.
