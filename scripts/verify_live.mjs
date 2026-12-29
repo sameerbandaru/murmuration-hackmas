@@ -190,6 +190,14 @@ async function main() {
     `scope=${yard.body.scope}, species=${yard.body.speciesCount}, sightings=${yard.body.sightings}, top=${yard.body.species?.[0]?.commonName} x${yard.body.species?.[0]?.count}`);
   const radioRun = (runsList.body || []).find((run) => run.status === 'done' && run.answer);
   if (radioRun) {
+    const shareResponse = await fetch(`${BASE}/f/${radioRun.id}`, { signal: AbortSignal.timeout(30_000) });
+    const shareHtml = await shareResponse.text();
+    const shareTitle = (shareHtml.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '';
+    record('shareable field note has rich preview tags',
+      shareResponse.ok && shareHtml.includes('property="og:title"') && shareHtml.includes('name="twitter:card"') && shareHtml.includes('property="og:image"') && shareTitle.includes(radioRun.answer.identification.commonName),
+      `url=/f/${radioRun.id}, title="${shareTitle}"`);
+  }
+  if (radioRun) {
     const radio = await jsonFetch(`/api/runs/${radioRun.id}/radio`, { method: 'POST' });
     const segments = radio.body.segments || [];
     const voices = new Set(segments.map((segment) => segment.voice));

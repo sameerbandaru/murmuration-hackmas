@@ -29,6 +29,7 @@ import {
   voiceSpriteConfigured,
   voiceSpriteHealth,
 } from './voice.js';
+import { injectShareMeta } from './share.js';
 import { buildYardSummary, noveltyForRun, yardSummaryForRun } from './yard.js';
 import type { Run } from '../shared/types.js';
 
@@ -246,11 +247,22 @@ Return JSON: {"briefing":"..."}`);
 
 app.get('/api/box/journal', async (c) => {
   if (!boxConfigured()) return c.json({ configured: false, entries: [] });
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 1200));
   try {
-    const journal = await listJournal(24);
+    let journal = await listJournal(24);
+    // a cold Box gateway can return an empty first listing while the upstream resolves
+    if (!journal.entries?.length) {
+      await pause();
+      journal = await listJournal(24);
+    }
     return c.json({ configured: true, ...journal });
-  } catch (error) {
-    return c.json({ configured: true, error: error instanceof Error ? error.message : 'Box journal unavailable', entries: [] }, 200);
+  } catch {
+    try {
+      await pause();
+      return c.json({ configured: true, ...(await listJournal(24)) });
+    } catch (error) {
+      return c.json({ configured: true, error: error instanceof Error ? error.message : 'Box journal unavailable', entries: [] }, 200);
+    }
   }
 });
 
@@ -595,6 +607,19 @@ app.get('/api/runs/:id/events', (c) => {
 
 app.use('/assets/*', serveStatic({ root: './dist/client' }));
 app.use('/birds/*', serveStatic({ root: './dist/client' }));
+
+const CLIENT_INDEX = path.join(process.cwd(), 'dist/client/index.html');
+app.get('/f/:id', (c) => {
+  const run = getRun(c.req.param('id'));
+  if (!run) return c.redirect('/');
+  try {
+    const baseUrl = process.env.PUBLIC_URL || new URL(c.req.url).origin;
+    return c.html(injectShareMeta(readFileSync(CLIENT_INDEX, 'utf8'), run, baseUrl));
+  } catch {
+    return c.redirect('/');
+  }
+});
+
 app.get('/', serveStatic({ path: './dist/client/index.html' }));
 app.get('*', serveStatic({ path: './dist/client/index.html' }));
 

@@ -21,7 +21,7 @@ Every provider credential lives in a Fly Sprites connector. The Sprite process e
 
 ## Evaluation
 
-`scripts/verify_live.mjs` runs checks against the deployed Sprites and writes [VERIFICATION.md](VERIFICATION.md) and [verification.json](verification.json). The latest run passes 29 of 29 checks.
+`scripts/verify_live.mjs` runs checks against the deployed Sprites and writes [VERIFICATION.md](VERIFICATION.md) and [verification.json](verification.json). The latest run passes 30 of 30 checks.
 
 Retrieval benchmark results from that run:
 
@@ -34,7 +34,7 @@ Retrieval benchmark results from that run:
 
 The 12 written cases include eight common backyard birds and four additional species. Each recording and photo case uses a held reference asset from the corpus. Latency is about one to three seconds per search and about four to six seconds for a combined multimodal search.
 
-The demo flight in the same run identified Northern cardinal at 93% confidence in 38 seconds with 21 traces, 2 citations, 3 alternatives, 2 disagreements, and 3 Box files verified by SHA-256. Disabling hidden reasoning for the structured agent calls was the largest latency win: the same prompts fell from 15 to 25 seconds per agent to 3 to 8 seconds, and the full flight fell from minutes to under 40 seconds. Unit tests cover connector transport, archive output, source matching, identification helpers, JSON extraction, reasoning-off requests, timeouts and fallbacks, session signing and expiry, schema defaults, yard almanac aggregation, follow-up prompts, and retrieval ranking.
+The demo flight in the same run identified Northern cardinal at 93% confidence in 44 seconds with 21 traces, 2 citations, 5 alternatives, 2 disagreements, and 3 Box files verified by SHA-256. Disabling hidden reasoning for the structured agent calls was the largest latency win: the same prompts fell from 15 to 25 seconds per agent to 3 to 8 seconds, and the full flight fell from minutes to under 50 seconds. Each completed field note also has a permalink at `/f/<run>` with Open Graph and Twitter card metadata, so a shared link carries the species name, confidence, summary, and photo. Unit tests cover connector transport, archive output, source matching, identification helpers, JSON extraction, reasoning-off requests, timeouts and fallbacks, session signing and expiry, schema defaults, yard almanac aggregation, follow-up prompts, share metadata escaping, and retrieval ranking.
 
 ## Limitations
 

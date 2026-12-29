@@ -8,6 +8,7 @@ import {
   Database,
   ExternalLink,
   GitBranch,
+  Link2,
   Loader2,
   Mic,
   Plus,
@@ -255,6 +256,7 @@ function AnswerPanel({ run, autoSpeak = false, yard }: { run: Run; autoSpeak?: b
   const [followUpBusy, setFollowUpBusy] = useState(false);
   const [followUpRecording, setFollowUpRecording] = useState(false);
   const [followUpAnswer, setFollowUpAnswer] = useState<{ question: string; answer: string; audioBase64?: string | null; mime?: string } | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const followUpRecorder = useRef<MediaRecorder | null>(null);
   const followUpChunks = useRef<Blob[]>([]);
   const followUpAudio = useRef<HTMLAudioElement | null>(null);
@@ -297,7 +299,19 @@ function AnswerPanel({ run, autoSpeak = false, yard }: { run: Run; autoSpeak?: b
     setFollowUpAnswer(null);
     setFollowUp('');
     setFollowUpRecording(false);
+    setLinkCopied(false);
   }, [run.id]);
+
+  const copyShareLink = async () => {
+    const url = `${window.location.origin}/f/${run.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2200);
+    } catch {
+      window.prompt('Copy this field note link', url);
+    }
+  };
 
   const playFollowUpAudio = (data: { audioBase64?: string | null; mime?: string }) => {
     if (!data.audioBase64) return;
@@ -463,6 +477,9 @@ function AnswerPanel({ run, autoSpeak = false, yard }: { run: Run; autoSpeak?: b
               </button>
               <button className="speak-button" onClick={playRadio} disabled={radioBusy}>
                 {radioBusy ? <Loader2 className="spin" size={13} /> : <Radio size={13} />} {radioIndex >= 0 ? 'Stop flock debate' : 'Hear the flock debate'}
+              </button>
+              <button className="speak-button" onClick={copyShareLink} title="Copy a shareable link to this field note">
+                <Link2 size={13} /> {linkCopied ? 'Link copied' : 'Copy link'}
               </button>
             </div>
           </div>
@@ -657,6 +674,21 @@ export default function App() {
       setAuthConfigured(!!data.configured);
       setAuthUser(data.user || null);
     }).catch(() => null);
+    const shareMatch = window.location.pathname.match(/^\/f\/(run_[A-Za-z0-9_-]+)$/);
+    if (shareMatch) {
+      const sharedId = shareMatch[1];
+      fetch(`/api/runs/${sharedId}`)
+        .then((response) => response.ok ? response.json() : null)
+        .then((fresh) => {
+          if (fresh) {
+            setRun(fresh as Run);
+            connect(sharedId);
+          } else {
+            window.history.replaceState({}, '', '/');
+          }
+        })
+        .catch(() => window.history.replaceState({}, '', '/'));
+    }
     return () => events.current?.close();
   }, []);
 
@@ -725,6 +757,7 @@ export default function App() {
     setTab('log');
     setMemoryHits([]);
     setGuideHits([]);
+    window.history.replaceState({}, '', `/f/${id}`);
     connect(id);
   };
 
@@ -758,6 +791,7 @@ export default function App() {
       setTab('log');
       setMemoryHits([]);
       setGuideHits([]);
+      window.history.replaceState({}, '', `/f/${created.id}`);
       connect(created.id);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (error) {
@@ -931,6 +965,7 @@ export default function App() {
     setMemoryHits([]);
     setGuideHits([]);
     setTab('log');
+    window.history.replaceState({}, '', '/');
   };
 
   const agentCounts = useMemo(() => {

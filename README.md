@@ -24,6 +24,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 - **Yard almanac:** a life list built from completed flights shows species remembered, first-seen dates, and repeat visits. Each field note is marked as new to the yard or as the second, third, or later sighting, and Flock Radio opens with the same milestone.
 - **Spoken yard briefing:** one click combines recent Box field notes with Pinecone memories and reads a short update aloud through Deepgram.
 - **Ask the flock a follow-up:** after a field note lands, type a question or ask it out loud. Deepgram transcribes the voice question, the editor answers from the field note, traces, and candidate evidence, and Deepgram speaks the answer back.
+- **Shareable field notes:** every flight has a permalink at `/f/<run>` with a species title, confidence summary, and species photo in Open Graph and Twitter card tags. The field note has a **Copy link** button, and opening a shared link restores that flight directly.
 - **Hands-free voice field note:** one tap records a spoken description, Deepgram transcribes it, the flock starts immediately, and the finished field note is read aloud. Useful when your hands are full or when using a screen is hard.
 - **Flock Radio on a dedicated Voice Sprite:** a second Sprite (`murmuration-voice`) runs only Deepgram speech work and compiles a short audio debate with four Aura-2 voices: Scout, Skeptic, Weaver, and the editor. The main Sprite reaches it through a service grant, matching the multi-Sprite voice report idea from the Deepgram judge video.
 - **Ugly sweater mode:** the top bar toggle dresses the app in a knitted red, green, and gold theme for the holiday award.
@@ -66,9 +67,9 @@ Fly Sprite · Hono server · persistent run history
 
 ## Verification
 
-- **Unit tests:** `npm test` runs 44 tests across 7 files covering Pinecone connector transport, Box file classification, archive verification, and field note content, source matching and identification helpers, model JSON extraction, timeouts, and fallbacks, WorkOS sign-in flow and session helpers, yard almanac aggregation and novelty, follow-up prompts, and corpus integrity.
-- **Live checks:** `node scripts/verify_live.mjs --with-flight` checks health, zero raw keys, all six connectors, retrieval accuracy, Deepgram voice roundtrip, Box journal, yard briefing, yard almanac, voice follow-up, and one end-to-end demo flight.
-- **Latest results:** see [docs/VERIFICATION.md](docs/VERIFICATION.md) and [docs/verification.json](docs/verification.json). At the last run, 29 of 29 checks passed: WorkOS AuthKit is configured and redirects to the hosted sign-in page, the dedicated voice Sprite answers through its service grant, text retrieval reached 11/12 top-1 and 12/12 top-3, audio retrieval reached 5/5 top-1, photo retrieval reached 5/5 top-1, the multimodal query returned Northern cardinal first, Deepgram roundtrip matched exactly, Flock Radio synthesized four Aura-2 voices, the yard almanac aggregated first sightings and repeat visits, the voice follow-up transcribed, answered, and spoke, and the demo flight identified Northern cardinal at 93% confidence in 38 seconds with 21 traces and three Box files verified by SHA-256.
+- **Unit tests:** `npm test` runs 49 tests across 8 files covering Pinecone connector transport, Box file classification, archive verification, and field note content, source matching and identification helpers, model JSON extraction, timeouts, and fallbacks, WorkOS sign-in flow and session helpers, yard almanac aggregation and novelty, follow-up prompts, share metadata and HTML escaping, and corpus integrity.
+- **Live checks:** `node scripts/verify_live.mjs --with-flight` checks health, zero raw keys, all six connectors, retrieval accuracy, Deepgram voice roundtrip, Box journal, yard briefing, yard almanac, share previews, voice follow-up, and one end-to-end demo flight.
+- **Latest results:** see [docs/VERIFICATION.md](docs/VERIFICATION.md) and [docs/verification.json](docs/verification.json). At the last run, 30 of 30 checks passed: WorkOS AuthKit is configured and redirects to the hosted sign-in page, the dedicated voice Sprite answers through its service grant, text retrieval reached 11/12 top-1 and 12/12 top-3, audio retrieval reached 5/5 top-1, photo retrieval reached 5/5 top-1, the multimodal query returned Northern cardinal first, Deepgram roundtrip matched exactly, Flock Radio synthesized four Aura-2 voices, the yard almanac aggregated first sightings and repeat visits, share previews carried the species title and image, the voice follow-up transcribed, answered, and spoke, and the demo flight identified Northern cardinal at 93% confidence in 44 seconds with 21 traces and three Box files verified by SHA-256.
 - **Design paper:** [docs/WHITE_PAPER.md](docs/WHITE_PAPER.md) explains the retrieval architecture, connector boundaries, evaluation method, and honest limits.
 - **Runtime proof:** the **Proof** tab and `GET /api/proof` show active connectors, zero raw provider keys in the Sprite environment, index names, corpus counts, and retrieval signals.
 
@@ -128,6 +129,7 @@ Outputs `data/birds/corpus.json`, `data/birds/species.json`, and assets under `s
 - `POST /api/birds/ingest` — idempotent corpus upsert into Pinecone
 - `POST /api/runs` — start a flight (`question`, optional `audioBase64` + `audioMime`, or `demo: true`)
 - `GET /api/runs/:id` — run state, traces, sources, answer
+- `GET /f/:id` — shareable field-note page with Open Graph and Twitter preview tags
 - `GET /api/runs/:id/events` — SSE live flight
 - `POST /api/memory/search` — inspect the flock's Pinecone memory
 - `POST /api/transcribe` — Deepgram STT for voice notes
