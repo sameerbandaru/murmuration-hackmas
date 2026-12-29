@@ -43,6 +43,7 @@ interface Health {
   fieldIndex?: string;
   gemini?: boolean;
   deepgram?: boolean;
+  box?: boolean;
   corpusSpecies?: number;
 }
 
@@ -268,6 +269,22 @@ function AnswerPanel({ run }: { run: Run }) {
         <div className="memory-note"><Brain size={16} /><p>{answer.memoryNote}</p></div>
       )}
 
+      {run.box && (
+        <div className="box-archive">
+          <h3><Upload size={14} /> Archived to Box</h3>
+          <a href={run.box.folderUrl} target="_blank" rel="noreferrer" className="box-folder">
+            {run.box.folderName} <ExternalLink size={11} />
+          </a>
+          <div className="box-files">
+            {run.box.files.map((file) => (
+              <a key={file.id} href={file.url} target="_blank" rel="noreferrer">
+                {file.type === 'note' ? 'Field note' : file.type === 'photo' ? 'Photo' : 'Recording'} · {file.name} <ExternalLink size={10} />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
       {answer.citations.length > 0 && (
         <div className="citations">
           <h3>Sources in this note</h3>
@@ -340,6 +357,14 @@ export default function App() {
     source.addEventListener('status', (event) => {
       const payload = JSON.parse((event as MessageEvent).data);
       setRun((current) => current ? { ...current, status: payload.status, stats: payload.stats || current.stats, error: payload.status === 'error' ? payload.message : current.error } : current);
+      if (payload.status === 'done' || payload.status === 'error') {
+        fetch(`/api/runs/${id}`).then((r) => r.ok ? r.json() : null).then((fresh) => {
+          if (fresh) {
+            setRun(fresh);
+            setRuns((items) => items.map((item) => item.id === fresh.id ? fresh : item));
+          }
+        }).catch(() => null);
+      }
     });
     source.addEventListener('trace', (event) => {
       const trace = JSON.parse((event as MessageEvent).data) as Trace;
@@ -747,8 +772,8 @@ export default function App() {
       )}
 
       <footer>
-        <span>Built during Fly.io Hackmas · Runs on a Sprite · 4 live connectors, 0 raw keys</span>
-        <span>Pinecone Documents API · hosted embeddings · Gemini multimodal vectors · hybrid RRF · reranking · Deepgram voice</span>
+        <span>Built during Fly.io Hackmas · Runs on a Sprite · 5 live connectors, 0 raw keys</span>
+        <span>Pinecone field guide + memory · Gemini multimodal vectors · hybrid RRF · reranking · Deepgram voice · Box archive</span>
       </footer>
     </div>
   );

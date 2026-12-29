@@ -1,6 +1,6 @@
 # Fly.io Hackmas — X competitive tracker
 
-Generated **2026-12-29T04:39:02.883Z** · window **2026-12-24 → 2026-12-29** · source: Mindcase Twitter/X API
+Generated **2026-12-29T06:04:38.870Z** · window **2026-12-24 → 2026-12-29** · source: Mindcase Twitter/X API
 Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flydotio`, and a Murmuration/self search.
 
 ## Snapshot
@@ -204,25 +204,5 @@ Queries searched: `@flydotio` mentions per day (top-level + replies), `from:flyd
 
 ⚠️ **No public X post found for Murmuration** in the tracked window. The rules require posting a demo and tagging @flydotio; until that exists there is no discoverable entry in this tracker.
 
-## Engagement deltas since previous snapshot
-
-| Δ views | Δ likes | Δ RT | Δ replies | Who | Flags | Text |
-| ---: | ---: | ---: | ---: | --- | --- | --- |
-| +115957 | +97 | +5 | +3 | @flydotio | official, pinecone | Hackmas starts today! 🎄 Build a personal agent on a https://t.co/y8Z9etH56C Sprite that … |
-| +500 | +0 | +0 | +0 | @prismor_dev | pinecone | @flydotio @Box @WorkOS @pinecone @DeepgramAI give your designer a raise |
-| +484 | +5 | +1 | +1 | @TiagoDanin | — | I turned my data from more than 5 different fitness apps into an AI personal trainer, run… |
-| +477 | +6 | +0 | +0 | @flydotio | official | Meet our #Hackmas judge: @WorkOS! 🎄 Use WorkOS to build auth for your Hackmas project, a… |
-| +398 | +2 | +0 | +0 | @maxxu33 | — | @flydotio 作为 PaaS 厂商转向 Agent Sandbox，一个容易被低估的优势是它沉淀下来的网络栈能力 包括 Anycast 边缘网关、服务 URL 暴露、Egr… |
-| +217 | +0 | +0 | +0 | @TRDBYD | pinecone | @flydotio @Box @WorkOS @pinecone @DeepgramAI Developers this is for you |
-| +171 | +3 | +1 | +0 | @mikehostetler | — | The factory yearns for Tokens and Compute https://t.co/LDjC2ihAKq Join me on @flydotio ht… |
-| +154 | +2 | +0 | +0 | @boothopologist | — | For the last hour, a large murmuration of starlings/grackles has been swirling around my … |
-| +138 | +0 | +0 | +0 | @Littlemations | pinecone | @flydotio @Box @WorkOS @pinecone @DeepgramAI Wrong name |
-| +135 | +0 | +0 | +0 | @_gravit0n | — | @notthatkhalid The passenger pigeon I would love to have seen this, a starling murmuratio… |
-| +134 | +0 | +0 | +0 | @flydotio | official, pinecone | Meet our 1st Hackmas judge: @pinecone! 🎄 Use their connector to build your personal agen… |
-| +119 | +1 | +0 | +0 | @Toluinweb3 | — | Stores refund the difference if the price drops after you buy. Costco gives you 30 days, … |
-| +111 | +1 | +0 | +0 | @SimonElmer2022 | — | A chemical cloud or cancerous growth Congealed in space and sealed in a vacuum Then cast … |
-| +105 | +11 | +1 | +1 | @Steveontour2 | — | A fantastic start seeing the #Brighton #murmuration set off for a days feeding. #WestPier… |
-| +93 | +0 | +0 | +0 | @_muskan_verse | pinecone | @flydotio @Box @WorkOS @pinecone @DeepgramAI @_aashish_singh_ let's sign in?? |
-
 ---
-This run fetched 7 queries, spend $0.1374. Cache: `research/cache` (TTL 90 min for recent days; older days immutable).
+This run fetched 0 queries, spend $0.0000. Cache: `research/cache` (TTL 90 min for recent days; older days immutable).

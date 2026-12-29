@@ -110,6 +110,13 @@ export interface RunStats {
   reranked?: number;
 }
 
+export interface BoxArchive {
+  folderId: string;
+  folderName: string;
+  folderUrl: string;
+  files: Array<{ id: string; name: string; url: string; type: 'note' | 'photo' | 'audio' }>;
+}
+
 export interface Run {
   id: string;
   question: string;
@@ -122,6 +129,7 @@ export interface Run {
   stats: RunStats;
   error?: string;
   audioUrl?: string;
+  box?: BoxArchive;
 }
 
 export interface MemoryHit {

@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { BirdGuide, geminiConfigured, loadSpecies } from './birds.js';
+import { boxConfigured } from './box.js';
 import { DEMO_AUDIO_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
 import { runFlock } from './flock.js';
 import { modelName } from './llm.js';
@@ -76,6 +77,7 @@ app.get('/api/health', (c) => c.json({
   fieldIndex: guide.fieldIndex,
   gemini: geminiConfigured(),
   deepgram: deepgramConfigured(),
+  box: boxConfigured(),
   corpusSpecies: loadSpecies().length,
 }));
 

@@ -1,0 +1,197 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Answer, BoxArchive, Run } from '../shared/types.js';
+
+const BOX_GATEWAY = process.env.BOX_GATEWAY_URL?.replace(/\/$/, '');
+const FOLDER_NAME = 'Murmuration Yard Journal';
+
+export function boxConfigured(): boolean {
+  return !!BOX_GATEWAY;
+}
+
+let folderCache: { id: string; name: string } | null = null;
+
+async function boxJson(pathname: string, init: RequestInit = {}): Promise<any> {
+  const response = await fetch(`${BOX_GATEWAY}${pathname}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init.headers || {}) },
+    signal: AbortSignal.timeout(30_000),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`Box ${response.status}: ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : {};
+}
+
+async function ensureFolder(): Promise<{ id: string; name: string }> {
+  if (folderCache) return folderCache;
+  const listed = await boxJson('/2.0/folders/0/items?limit=1000');
+  const existing = (listed.entries || []).find((entry: any) => entry.type === 'folder' && entry.name === FOLDER_NAME);
+  if (existing) {
+    folderCache = { id: String(existing.id), name: existing.name };
+    return folderCache;
+  }
+  const created = await boxJson('/2.0/folders', {
+    method: 'POST',
+    body: JSON.stringify({ name: FOLDER_NAME, parent: { id: '0' } }),
+  });
+  folderCache = { id: String(created.id), name: created.name || FOLDER_NAME };
+  return folderCache;
+}
+
+async function uploadFile(folderId: string, name: string, bytes: Buffer, mime: string): Promise<{ id: string; name: string; url: string }> {
+  const form = new FormData();
+  form.append('attributes', JSON.stringify({ name, parent: { id: folderId } }));
+  form.append('file', new Blob([new Uint8Array(bytes)], { type: mime }), name);
+  const response = await fetch(`${BOX_GATEWAY}/upload/files/content`, {
+    method: 'POST',
+    body: form,
+    signal: AbortSignal.timeout(60_000),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`Box upload ${response.status}: ${text.slice(0, 300)}`);
+  const data = JSON.parse(text);
+  const entry = data.entries?.[0] || data;
+  return { id: String(entry.id), name: entry.name || name, url: `https://app.box.com/file/${entry.id}` };
+}
+
+function localPublicFile(publicPath: string | undefined): string | null {
+  if (!publicPath || !publicPath.startsWith('/')) return null;
+  const rel = publicPath.replace(/^\//, '');
+  const candidates = [
+    path.join(process.cwd(), 'dist', 'client', rel),
+    path.join(process.cwd(), 'src', 'client', 'public', rel),
+  ];
+  return candidates.find((candidate) => existsSync(candidate)) || null;
+}
+
+function fieldNoteMarkdown(run: Run, answer: Answer): string {
+  const id = answer.identification;
+  const lines: string[] = [];
+  lines.push(`# Murmuration Field Note${id ? ` — ${id.commonName}` : ''}`);
+  lines.push('');
+  lines.push(`- **Date:** ${new Date(run.createdAt).toISOString()}`);
+  lines.push(`- **Flight:** ${run.id}`);
+  if (id) {
+    lines.push(`- **Identification:** ${id.commonName} (*${id.scientificName}*)`);
+    lines.push(`- **Confidence:** ${Math.round(answer.confidence * 100)}%`);
+    if (id.wikipediaUrl) lines.push(`- **Wikipedia:** ${id.wikipediaUrl}`);
+  }
+  lines.push('');
+  lines.push('## Field observation');
+  lines.push('');
+  lines.push(`> ${run.question}`);
+  lines.push('');
+  lines.push('## Summary');
+  lines.push('');
+  lines.push(answer.summary);
+  lines.push('');
+  if (answer.points.length) {
+    lines.push('## Evidence & reasoning');
+    lines.push('');
+    answer.points.forEach((point, index) => lines.push(`${index + 1}. ${point.text}`));
+    lines.push('');
+  }
+  if (id?.alternatives?.length) {
+    lines.push('## Also considered');
+    lines.push('');
+    for (const alt of id.alternatives) lines.push(`- **${alt.commonName}**${alt.scientificName ? ` (*${alt.scientificName}*)` : ''} — ${alt.reason}`);
+    lines.push('');
+  }
+  if (answer.disagreements.length) {
+    lines.push('## Preserved disagreement');
+    lines.push('');
+    for (const item of answer.disagreements) lines.push(`- ${item.text}`);
+    lines.push('');
+  }
+  if (answer.memoryNote) {
+    lines.push('## Pinecone yard memory');
+    lines.push('');
+    lines.push(answer.memoryNote);
+    lines.push('');
+  }
+  lines.push('## Candidate species & Pinecone retrieval signals');
+  lines.push('');
+  for (const source of run.sources) {
+    const r = source.ranks || {};
+    const ranks = [
+      r.rerank ? `rerank #${r.rerank}` : '',
+      r.semantic ? `hosted-semantic #${r.semantic}` : '',
+      r.lexical ? `BM25 #${r.lexical}` : '',
+      r.gemini ? `gemini-text #${r.gemini}` : '',
+      r.audio ? `audio-vector #${r.audio}` : '',
+    ].filter(Boolean).join(', ');
+    lines.push(`- **${source.title}**${ranks ? ` — ${ranks}` : ''}${source.url ? ` — ${source.url}` : ''}`);
+  }
+  lines.push('');
+  if (answer.citations.length) {
+    lines.push('## Sources');
+    lines.push('');
+    for (const citation of answer.citations) {
+      lines.push(`- ${citation.title}${citation.url ? ` — ${citation.url}` : ''}`);
+    }
+    lines.push('');
+  }
+  if (id?.audio?.length) {
+    lines.push('## Recordings');
+    lines.push('');
+    for (const audio of id.audio) {
+      lines.push(`- ${audio.title || audio.url}${audio.credit ? ` — ${audio.credit}` : ''}${audio.license ? ` (${audio.license})` : ''}${audio.pageUrl ? ` — ${audio.pageUrl}` : ''}`);
+    }
+    lines.push('');
+  }
+  lines.push('## Flight log');
+  lines.push('');
+  for (const trace of run.traces) {
+    lines.push(`### ${trace.agent} / ${trace.kind} — ${trace.title} (${Math.round(trace.confidence * 100)}%)`);
+    lines.push('');
+    lines.push(trace.text);
+    lines.push('');
+  }
+  lines.push('---');
+  lines.push('Built on Fly.io Sprites · Pinecone field guide + shared memory · Deepgram voice · Box archive');
+  lines.push('');
+  return lines.join('\n');
+}
+
+function slug(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'field-note';
+}
+
+export async function archiveFieldNote(run: Run, answer: Answer): Promise<BoxArchive | null> {
+  if (!BOX_GATEWAY) return null;
+  try {
+    const folder = await ensureFolder();
+    const id = answer.identification;
+    const stamp = new Date(run.createdAt).toISOString().slice(0, 16).replace('T', ' ').replace(':', '');
+    const baseName = id ? `${slug(id.commonName)}-${stamp}` : `flight-${run.id}`;
+    const files: BoxArchive['files'] = [];
+
+    const noteName = `Field Note - ${id ? id.commonName : 'Flock'} - ${stamp}.md`;
+    const note = await uploadFile(folder.id, noteName, Buffer.from(fieldNoteMarkdown(run, answer), 'utf8'), 'text/markdown');
+    files.push({ ...note, type: 'note' });
+
+    const imagePath = localPublicFile(id?.image);
+    if (imagePath) {
+      const ext = path.extname(imagePath) || '.jpg';
+      const photo = await uploadFile(folder.id, `${baseName}-photo${ext}`, readFileSync(imagePath), ext === '.png' ? 'image/png' : 'image/jpeg');
+      files.push({ ...photo, type: 'photo' });
+    }
+
+    const audioPath = localPublicFile(id?.audio?.[0]?.url || run.audioUrl);
+    if (audioPath) {
+      const ext = path.extname(audioPath) || '.mp3';
+      const audio = await uploadFile(folder.id, `${baseName}-recording${ext}`, readFileSync(audioPath), ext === '.wav' ? 'audio/wav' : 'audio/mpeg');
+      files.push({ ...audio, type: 'audio' });
+    }
+
+    return {
+      folderId: folder.id,
+      folderName: folder.name,
+      folderUrl: `https://app.box.com/folder/${folder.id}`,
+      files,
+    };
+  } catch (error) {
+    console.error('Box archive failed:', error);
+    return null;
+  }
+}

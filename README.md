@@ -20,7 +20,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 - **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements.
 - **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory.
 - **The UI exposes the retrieval layer:** per-signal ranks (BM25, hosted semantic, Gemini text, audio vector, rerank) are shown on every candidate and in the field-guide explorer.
-- **Four live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), OpenGateway (OpenAI-compatible LLM), and Gemini Embedding 2 (audio/text vectors).
+- **Five live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), Box (archives every field note, species photo, and recording), OpenGateway (OpenAI-compatible LLM), and Gemini Embedding 2 (audio/text vectors).
 
 ## The flight
 
@@ -30,6 +30,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 4. **Remember** — each finding is written to Pinecone with source IDs, confidence, agent, run, and parent metadata.
 5. **Cross-examine** — each agent queries shared Pinecone memory and challenges another agent's trace.
 6. **Synthesize** — Pinecone reranks the traces; the final field note has a species card, recording, citations, confidence, alternatives, and unresolved disagreement. Deepgram can read it aloud.
+7. **Archive** — the field note (Markdown), species photo, and recording are saved to Box in `Murmuration Yard Journal`; links appear in the field note.
 
 ## Architecture
 
@@ -41,6 +42,7 @@ Fly Sprite · Hono server · persistent run history
         │
         ├── Sprites connector → OpenGateway (DeepSeek v4.1 Flash) — structured agent calls
         ├── Sprites connector → Deepgram — voice notes (Nova STT) + spoken field note (Aura TTS)
+        ├── Sprites connector → Box — archives field note + photo + recording
         ├── Sprites connector → Gemini Embedding 2 — 768-d text + audio vectors
         │
         └── Sprites connector → Pinecone
@@ -101,7 +103,7 @@ export SPRITE=murmuration
 
 **Short post:**
 
-> I built Murmuration for @flydotio Hackmas: describe a bird or drop in a recording, and three agents identify it using @pinecone as both the field guide and their shared memory. BM25 + hosted embeddings + Gemini multimodal audio vectors + rerank, and the agents' disagreement is preserved. Runs on a Sprite with zero raw keys. [demo link]
+> I built Murmuration for @flydotio Hackmas: describe a bird or drop in a recording, and three agents identify it using @pinecone as both the field guide and their shared memory. BM25 + hosted embeddings + Gemini multimodal audio vectors + rerank, with @DeepgramAI voice and every field note archived to @Box. Runs on a Sprite with zero raw keys. [demo link]
 
 ## Demo script (about 60 seconds)
 

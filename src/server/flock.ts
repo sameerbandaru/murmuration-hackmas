@@ -12,6 +12,7 @@ import type {
 } from '../shared/types.js';
 import { AGENTS } from '../shared/types.js';
 import type { BirdGuide } from './birds.js';
+import { archiveFieldNote } from './box.js';
 import { generateJSON, jsonOnly } from './llm.js';
 import type { PineconeMemory } from './pinecone.js';
 import { publish, touch } from './runStore.js';
@@ -503,6 +504,9 @@ export async function runFlock(
     syncStats(run, memory);
 
     run.answer = answer;
+    status(run, 'synthesizing', 'Archiving the field note, photo, and recording to Box.');
+    const box = await archiveFieldNote(run, answer);
+    if (box) run.box = box;
     run.status = 'done';
     touch(run);
     publish(run.id, 'answer', answer);
