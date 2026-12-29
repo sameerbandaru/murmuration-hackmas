@@ -308,16 +308,28 @@ app.post('/api/speak', async (c) => {
   }
 });
 
-const radioCache = new Map<string, { at: number; payload: unknown }>();
+const radioCache = new Map<string, { at: number; payload: any }>();
+const radioInFlight = new Map<string, Promise<any>>();
 
-app.post('/api/runs/:id/radio', async (c) => {
-  const run = getRun(c.req.param('id'));
-  if (!run) return c.json({ error: 'Run not found' }, 404);
-  if (!run.answer) return c.json({ error: 'Field note is not ready yet' }, 400);
+// radio is a short broadcast, so cut long traces at a word boundary instead of reading the whole note
+function clipSpeech(text: string, max: number): string {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max);
+  const boundary = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
+  if (boundary > max * 0.55) return cut.slice(0, boundary + 1);
+  const space = cut.lastIndexOf(' ');
+  return `${cut.slice(0, space > 0 ? space : max).replace(/[,;:.\s]+$/, '')}.`;
+}
+
+async function radioForRun(run: Run): Promise<any> {
   const cached = radioCache.get(run.id);
-  if (cached && Date.now() - cached.at < 10 * 60 * 1000) return c.json(cached.payload);
-  try {
-    const id = run.answer.identification;
+  if (cached && Date.now() - cached.at < 30 * 60 * 1000) return cached.payload;
+  const pending = radioInFlight.get(run.id);
+  if (pending) return pending;
+  if (!run.answer) throw new Error('Field note is not ready yet');
+  const job = (async () => {
+    const id = run.answer!.identification;
     const traces = run.traces.filter((trace) => !trace.id.startsWith('recall_'));
     const pick = (agent: string, kind?: string) => {
       const forAgent = traces.filter((trace) => trace.agent === agent);
@@ -330,12 +342,12 @@ app.post('/api/runs/:id/radio', async (c) => {
     const segments = [
       {
         speaker: 'Editor', role: 'field note', voice: 'aura-2-thalia-en',
-        text: `${id?.commonName || 'Flock field note'}, ${Math.round(run.answer.confidence * 100)} percent confidence.`,
+        text: `${id?.commonName || 'Flock field note'}, ${Math.round(run.answer!.confidence * 100)} percent confidence.`,
       },
-      scout && { speaker: 'Scout', role: 'field marks', voice: 'aura-2-orpheus-en', text: `${scout.title}. ${scout.text}`.slice(0, 430) },
-      skeptic && { speaker: 'Skeptic', role: 'confusion species', voice: 'aura-2-asteria-en', text: `${skeptic.title}. ${skeptic.text}`.slice(0, 430) },
-      weaver && { speaker: 'Weaver', role: 'habitat and memory', voice: 'aura-2-zeus-en', text: `${weaver.title}. ${weaver.text}`.slice(0, 430) },
-      { speaker: 'Editor', role: 'summary', voice: 'aura-2-thalia-en', text: run.answer.summary.slice(0, 520) },
+      scout && { speaker: 'Scout', role: 'field marks', voice: 'aura-2-orpheus-en', text: clipSpeech(`${scout.title}. ${scout.text}`, 190) },
+      skeptic && { speaker: 'Skeptic', role: 'confusion species', voice: 'aura-2-asteria-en', text: clipSpeech(`${skeptic.title}. ${skeptic.text}`, 190) },
+      weaver && { speaker: 'Weaver', role: 'habitat and memory', voice: 'aura-2-zeus-en', text: clipSpeech(`${weaver.title}. ${weaver.text}`, 190) },
+      { speaker: 'Editor', role: 'summary', voice: 'aura-2-thalia-en', text: clipSpeech(run.answer!.summary, 260) },
     ].filter(Boolean) as Array<{ speaker: string; role: string; voice: string; text: string }>;
     const voiced = await synthesizeRadio(segments);
     const payload = {
@@ -345,7 +357,22 @@ app.post('/api/runs/:id/radio', async (c) => {
       segments: voiced,
     };
     radioCache.set(run.id, { at: Date.now(), payload });
-    return c.json(payload);
+    return payload;
+  })();
+  radioInFlight.set(run.id, job);
+  try {
+    return await job;
+  } finally {
+    radioInFlight.delete(run.id);
+  }
+}
+
+app.post('/api/runs/:id/radio', async (c) => {
+  const run = getRun(c.req.param('id'));
+  if (!run) return c.json({ error: 'Run not found' }, 404);
+  if (!run.answer) return c.json({ error: 'Field note is not ready yet' }, 400);
+  try {
+    return c.json(await radioForRun(run));
   } catch (error) {
     return c.json({ error: error instanceof Error ? error.message : 'Flock radio failed' }, 500);
   }
@@ -425,7 +452,13 @@ app.post('/api/runs', async (c) => {
   if (audioUrl) run.audioUrl = audioUrl;
   if (imageUrl) run.imageUrl = imageUrl;
   if (audioUrl || imageUrl || user) touch(run);
-  void runFlock(run, runMemory, guide, { audioBase64, audioMime, imageBase64, imageMime });
+  void runFlock(run, runMemory, guide, { audioBase64, audioMime, imageBase64, imageMime }).then(() => {
+    const finished = getRun(run.id);
+    // pre-render the broadcast so the debate button plays instantly once the field note is read
+    if (finished?.status === 'done' && deepgramConfigured()) {
+      void radioForRun(finished).catch(() => {});
+    }
+  });
   return c.json(run, 201);
 });
 
