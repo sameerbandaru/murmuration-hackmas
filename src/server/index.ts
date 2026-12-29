@@ -26,6 +26,13 @@ import type { Run } from '../shared/types.js';
 await loadRuns();
 
 const app = new Hono();
+app.use('*', async (c, next) => {
+  c.header('X-Content-Type-Options', 'nosniff');
+  c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  c.header('X-Frame-Options', 'DENY');
+  c.header('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
+  await next();
+});
 const memory = new PineconeMemory();
 const guide = new BirdGuide(memory);
 const PORT = Number(process.env.PORT || 8080);
