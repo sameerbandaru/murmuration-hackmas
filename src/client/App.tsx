@@ -330,7 +330,10 @@ export default function App() {
   const [guideHits, setGuideHits] = useState<BirdCandidate[]>([]);
   const [guideBusy, setGuideBusy] = useState(false);
   const [demo, setDemo] = useState<DemoInfo | null>(null);
+  const [briefing, setBriefing] = useState<{ text: string; sources?: { boxNotes: number; memories: number } } | null>(null);
+  const [briefingBusy, setBriefingBusy] = useState(false);
   const events = useRef<EventSource | null>(null);
+  const briefingAudio = useRef<HTMLAudioElement | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -436,6 +439,27 @@ export default function App() {
       alert(error instanceof Error ? error.message : 'Could not start the flight');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const playBriefing = async () => {
+    if (briefingBusy) return;
+    setBriefingBusy(true);
+    try {
+      const response = await fetch('/api/briefing', { method: 'POST' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Briefing failed');
+      setBriefing({ text: data.text, sources: data.sources });
+      if (data.audioBase64) {
+        briefingAudio.current?.pause();
+        const audio = new Audio(`data:${data.mime || 'audio/mpeg'};base64,${data.audioBase64}`);
+        briefingAudio.current = audio;
+        await audio.play().catch(() => null);
+      }
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Briefing failed');
+    } finally {
+      setBriefingBusy(false);
     }
   };
 
@@ -680,6 +704,18 @@ export default function App() {
                 </button>
                 <span>3 agents · 2 rounds · 1 shared Pinecone memory</span>
               </div>
+            </div>
+
+            <div className="briefing-box">
+              <div>
+                <strong><Volume2 size={14} /> Yard briefing</strong>
+                <p>Deepgram reads a short update built from your Box field notes and Pinecone memories.</p>
+              </div>
+              <button onClick={playBriefing} disabled={briefingBusy}>
+                {briefingBusy ? <Loader2 className="spin" size={15} /> : <Volume2 size={15} />}
+                {briefing ? 'Replay briefing' : 'Hear yard briefing'}
+              </button>
+              {briefing && <p className="briefing-text">“{briefing.text}”</p>}
             </div>
 
             {runs.length > 0 && (

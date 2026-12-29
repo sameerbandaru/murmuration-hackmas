@@ -18,7 +18,8 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
   - `murmuration-field` — `dense_vector` field holding **Gemini Embedding 2** multimodal vectors for 50 species descriptions, **93 real bird recordings**, and **49 reference photos** (text, audio, and image in one semantic space).
   - The app fuses both with RRF and reranks species with Pinecone's hosted `bge-reranker-v2-m3`.
 - **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements.
-- **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory.
+- **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory, and earlier Box field notes are read back into the flock's context.
+- **Spoken yard briefing:** one click combines recent Box field notes with Pinecone memories and reads a short update aloud through Deepgram.
 - **The UI exposes the retrieval layer:** per-signal ranks (BM25, hosted semantic, Gemini text, audio vector, rerank) are shown on every candidate and in the field-guide explorer.
 - **Five live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), Box (archives every field note, species photo, and recording, and reads earlier notes back into new flights), OpenGateway (OpenAI-compatible LLM), and Gemini Embedding 2 (text/audio/photo vectors).
 
@@ -75,6 +76,8 @@ Outputs `data/birds/corpus.json`, `data/birds/species.json`, and assets under `s
 - `POST /api/memory/search` — inspect the flock's Pinecone memory
 - `POST /api/transcribe` — Deepgram STT for voice notes
 - `POST /api/speak` — Deepgram TTS for the field note
+- `POST /api/briefing` — spoken yard briefing built from Box notes + Pinecone memories (Deepgram TTS)
+- `GET /api/box/journal` — list archived Box field notes, photos, and recordings
 
 ## Local development
 

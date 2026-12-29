@@ -6,10 +6,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { BirdGuide, geminiConfigured, loadSpecies } from './birds.js';
-import { boxConfigured, listJournal } from './box.js';
+import { boxConfigured, listJournal, recentJournalNotes } from './box.js';
 import { DEMO_AUDIO_URL, DEMO_IMAGE_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
 import { runFlock } from './flock.js';
-import { modelName } from './llm.js';
+import { generateJSON, jsonOnly, modelName } from './llm.js';
 import { PineconeMemory, pineconeMode } from './pinecone.js';
 import { createRun, getRun, listRuns, loadRuns, removeRun, subscribe, touch } from './runStore.js';
 import type { Run } from '../shared/types.js';
@@ -98,6 +98,65 @@ app.get('/api/demo', (c) => c.json({
 }));
 
 app.get('/api/birds/species', (c) => c.json(loadSpecies()));
+
+const briefingSchema = z.object({
+  briefing: z.string().min(30).max(1200),
+});
+
+app.post('/api/briefing', async (c) => {
+  try {
+    const notes = await recentJournalNotes(4);
+    let memories: Array<{ title: string; text: string }> = [];
+    if (memory.configured) {
+      try {
+        const hits = await memory.search({ query: 'recent bird sightings field notes yard', topK: 6 });
+        memories = hits.map((hit) => ({
+          title: String(hit.fields.title || hit.id),
+          text: String(hit.fields.body || hit.fields.text || '').slice(0, 400),
+        }));
+      } catch {
+        memories = [];
+      }
+    }
+    if (!notes.length && !memories.length) {
+      return c.json({ error: 'No yard journal or Pinecone memories yet. Complete a flight first.' }, 400);
+    }
+    const boxDigest = notes.map((note) => `[Box: ${note.name}]\n${note.text.slice(0, 900)}`).join('\n\n---\n\n') || 'None.';
+    const memoryDigest = memories.map((item) => `[Pinecone memory: ${item.title}]\n${item.text}`).join('\n\n---\n\n') || 'None.';
+    const prompt = jsonOnly(`You are the voice of a personal backyard-birding flock giving a short spoken yard briefing.
+Use only the Box field notes and Pinecone memories below. Do not invent species or sightings.
+
+Recent Box field notes:
+${boxDigest}
+
+Recent Pinecone memories:
+${memoryDigest}
+
+Write a 2 to 4 sentence spoken briefing (about 60 to 90 words) that covers which birds were seen recently, any pattern or open question, and one thing to watch for in the yard today. Plain spoken English, warm but concise, no markdown, no bullet points.
+Return JSON: {"briefing":"..."}`);
+    const result = await generateJSON(prompt, briefingSchema);
+    const text = result.briefing.trim();
+    let audioBase64: string | undefined;
+    let mime = 'audio/mpeg';
+    if (deepgramConfigured()) {
+      try {
+        const speech = await speakText(text);
+        audioBase64 = speech.bytes.toString('base64');
+        mime = speech.contentType;
+      } catch (speechError) {
+        console.error('briefing speech failed:', speechError);
+      }
+    }
+    return c.json({
+      text,
+      audioBase64,
+      mime,
+      sources: { boxNotes: notes.length, memories: memories.length },
+    });
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : 'Briefing failed' }, 500);
+  }
+});
 
 app.get('/api/box/journal', async (c) => {
   if (!boxConfigured()) return c.json({ configured: false, entries: [] });
