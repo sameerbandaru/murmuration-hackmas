@@ -199,9 +199,10 @@ function RankChips({ candidate }: { candidate: BirdCandidate }) {
   );
 }
 
-function AnswerPanel({ run }: { run: Run }) {
+function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean }) {
   const [speaking, setSpeaking] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const spokenRef = useRef(false);
 
   const speak = async () => {
     if (!run.answer || speaking) return;
@@ -225,6 +226,13 @@ function AnswerPanel({ run }: { run: Run }) {
       setSpeaking(false);
     }
   };
+
+  useEffect(() => {
+    if (autoSpeak && run.answer && !spokenRef.current) {
+      spokenRef.current = true;
+      void speak();
+    }
+  }, [autoSpeak, run.answer]);
 
   if (run.status === 'error') {
     return (
@@ -394,6 +402,7 @@ export default function App() {
   const [briefing, setBriefing] = useState<{ text: string; sources?: { boxNotes: number; memories: number } } | null>(null);
   const [briefingBusy, setBriefingBusy] = useState(false);
   const [sweater, setSweater] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
   const events = useRef<EventSource | null>(null);
   const briefingAudio = useRef<HTMLAudioElement | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -473,6 +482,7 @@ export default function App() {
     const response = await fetch(`/api/runs/${id}`);
     if (!response.ok) return;
     const fresh = await response.json() as Run;
+    setAutoSpeak(false);
     setRun(fresh);
     setTab('log');
     setMemoryHits([]);
@@ -480,9 +490,11 @@ export default function App() {
     connect(id);
   };
 
-  const startRun = async (useDemo = false) => {
-    const actualQuestion = useDemo ? demo?.question : question.trim();
+  const startRun = async (useDemo = false, overrideQuestion?: string) => {
+    const actualQuestion = useDemo ? demo?.question : (overrideQuestion ?? question.trim());
     if (!actualQuestion || busy) return;
+    setAutoSpeak(!!overrideQuestion);
+    if (overrideQuestion) setQuestion(overrideQuestion);
     setBusy(true);
     try {
       const body: Record<string, unknown> = useDemo
@@ -596,7 +608,11 @@ export default function App() {
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || 'Transcription failed');
           const transcript = String(data.text || '').trim();
-          if (transcript) setQuestion((current) => current.trim() ? `${current.trim()} ${transcript}` : transcript);
+          if (transcript) {
+            setQuestion(transcript);
+            // a voice field note runs the flock immediately and speaks the answer back
+            void startRun(false, transcript);
+          }
         } catch (error) {
           alert(error instanceof Error ? error.message : 'Transcription failed');
         } finally {
@@ -672,6 +688,7 @@ export default function App() {
 
   const newFlight = () => {
     events.current?.close();
+    setAutoSpeak(false);
     setRun(null);
     setMemoryHits([]);
     setGuideHits([]);
@@ -792,9 +809,9 @@ export default function App() {
                 <button className="note-toggle" onClick={() => fileInput.current?.click()}>
                   <Upload size={15} /> {audioName ? `Audio: ${audioName.slice(0, 22)}` : 'Add a recording (optional)'}
                 </button>
-                <button className={`note-toggle ${recording ? 'recording' : ''}`} onClick={toggleRecording} disabled={transcribing}>
+                <button className={`note-toggle voice-primary ${recording ? 'recording' : ''}`} onClick={toggleRecording} disabled={transcribing || busy} title="Speak a field note. The flock identifies the bird and reads the answer aloud.">
                   {transcribing ? <Loader2 className="spin" size={15} /> : recording ? <Square size={15} /> : <Mic size={15} />}
-                  {transcribing ? 'Transcribing…' : recording ? 'Stop voice note' : 'Describe by voice'}
+                  {transcribing ? 'Listening…' : recording ? 'Stop and identify' : 'Voice field note'}
                 </button>
                 {audioBase64 && (
                   <button className="note-toggle" onClick={() => { setAudioBase64(null); setAudioMime(null); setAudioName(''); }}>
@@ -1089,7 +1106,7 @@ export default function App() {
             </section>
 
             <aside className="panel answer-panel">
-              <AnswerPanel run={run} />
+              <AnswerPanel run={run} autoSpeak={autoSpeak} />
             </aside>
           </div>
         </main>

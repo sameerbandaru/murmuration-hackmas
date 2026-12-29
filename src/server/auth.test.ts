@@ -76,7 +76,8 @@ describe('WorkOS session helpers', () => {
     vi.stubGlobal('fetch', fetchMock);
     const result = await finishLogin({} as any, 'auth-code', state);
     expect(result.user).toMatchObject({ id: 'user_123', email: 'birder@example.com', name: 'Sameer Bandaru', orgId: 'org_123' });
-    const body = JSON.parse(String(fetchMock.mock.calls[0][1].body));
+    const calls = (fetchMock as any).mock.calls;
+    const body = JSON.parse(String(calls[0][1].body));
     expect(body).toMatchObject({ client_id: 'client_test', grant_type: 'authorization_code', code: 'auth-code' });
     expect(body.code_verifier?.length).toBeGreaterThan(20);
   });

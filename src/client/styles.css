@@ -623,3 +623,6 @@ footer { min-height: 48px; padding: 14px clamp(20px, 3.5vw, 58px); border-top: 1
 }
 .app-shell.ugly-sweater .trace-card, .app-shell.ugly-sweater .agent-card { background-image: repeating-linear-gradient(45deg, rgba(255, 216, 77, 0.06) 0 8px, transparent 8px 16px); }
 .app-shell.ugly-sweater .answer-summary { color: #fff8e7; }
+
+.note-toggle.voice-primary { border-color: rgba(255, 138, 102, 0.45); color: var(--orange); }
+.note-toggle.voice-primary:hover { border-color: var(--orange); background: rgba(255, 138, 102, 0.1); }

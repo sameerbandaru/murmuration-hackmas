@@ -22,6 +22,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 - **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements. All agents use DeepSeek v4.1 Flash through the OpenGateway connector, with Amazon Ergo 1.0 available as a fallback model on the same connector.
 - **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory, and earlier Box field notes are read back into the flock's context.
 - **Spoken yard briefing:** one click combines recent Box field notes with Pinecone memories and reads a short update aloud through Deepgram.
+- **Hands-free voice field note:** one tap records a spoken description, Deepgram transcribes it, the flock starts immediately, and the finished field note is read aloud. Useful when your hands are full or when using a screen is hard.
 - **Ugly sweater mode:** the top bar toggle dresses the app in a knitted red, green, and gold theme for the holiday award.
 - **The UI exposes the retrieval layer:** per-signal ranks (BM25, hosted semantic, Gemini text, audio vector, rerank) are shown on every candidate and in the field-guide explorer.
 - **Six live Sprites connectors, zero raw keys on the Sprite:** Pinecone, Deepgram (voice in/out), Box (archives every field note, species photo, and recording, and reads earlier notes back into new flights), OpenGateway (OpenAI-compatible LLM), Gemini Embedding 2 (text/audio/photo vectors), and WorkOS (AuthKit sign-in with personal yard memory).
@@ -166,4 +167,6 @@ export SPRITE=murmuration
 3. Open **Pinecone memory & field guide** and show per-signal ranks on the candidates (BM25, hosted semantic, Gemini text, audio vector, rerank).
 4. Switch to the flight log: Scout's field-mark case, Skeptic's confusion species, Weaver's habitat/memory note, and the cross-examination challenges.
 5. Show the preserved disagreement and citations in the field note.
-6. Ask a second flight (e.g., chickadee `fee-bee` description) to show earlier yard traces recalled from Pinecone; hit **Hear field note** for Deepgram voice.
+6. Ask a second flight (e.g., chickadee `fee-bee` description) to show earlier yard traces recalled from Pinecone.
+7. Press **Voice field note**, say a bird description, and let Deepgram transcribe it, run the flock, and read the finished field note aloud hands-free.
+8. Press **Hear yard briefing** to hear a spoken summary built from Box notes and Pinecone memories.
