@@ -13,7 +13,7 @@ import type {
 import { AGENTS } from '../shared/types.js';
 import type { BirdGuide } from './birds.js';
 import { archiveFieldNote, recentJournalNotes } from './box.js';
-import { generateJSON, jsonOnly } from './llm.js';
+import { altModelName, generateJSON, jsonOnly } from './llm.js';
 import type { PineconeMemory } from './pinecone.js';
 import { publish, touch } from './runStore.js';
 
@@ -183,7 +183,8 @@ Produce exactly 3 atomic findings. Each finding must be specific, grounded in th
 Return JSON in this shape:
 {"findings":[{"title":"short title","text":"one or two precise sentences","kind":"evidence|inference","confidence":0.0,"sourceIds":["species_..."],"tags":["short tag"]}]}`);
 
-  const result = await generateJSON(prompt, findingsSchema);
+  // the skeptic runs on a different model to bring an independent view to the debate
+  const result = await generateJSON(prompt, findingsSchema, { model: agent === 'skeptic' ? altModelName() : undefined });
   return result.findings.map((finding) => ({
     id: `tr_${nanoid(10)}`,
     runId: run.id,
@@ -240,7 +241,7 @@ Respond to 1 or 2 traces from OTHER agents. Challenge an unsupported identificat
 Return JSON:
 {"responses":[{"parentId":"trace id","title":"short title","text":"precise response","kind":"challenge|evidence|inference","confidence":0.0,"sourceIds":["species_..."],"tags":["short tag"]}]}`);
 
-  const result = await generateJSON(prompt, responseSchema);
+  const result = await generateJSON(prompt, responseSchema, { model: agent === 'skeptic' ? altModelName() : undefined });
   const validParents = new Set(other.map((trace) => trace.id));
   return result.responses
     .filter((response) => validParents.has(response.parentId))

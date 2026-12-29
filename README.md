@@ -17,7 +17,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
   - `murmuration-birds` — hosted hybrid search: BM25 full-text + Pinecone-hosted `llama-text-embed-v2` embeddings, fused with RRF.
   - `murmuration-field` — `dense_vector` field holding **Gemini Embedding 2** multimodal vectors for 50 species descriptions, **93 real bird recordings**, and **49 reference photos** (text, audio, and image in one semantic space).
   - The app fuses both with RRF and reranks species with Pinecone's hosted `bge-reranker-v2-m3`.
-- **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements.
+- **Three agents share Pinecone as working memory.** Every finding is an atomic, source-linked trace in the `murmuration` index (`yard` namespace). Agents cross-examine each other through hybrid semantic + full-text search, and the final note preserves their disagreements. Scout and Weaver run on DeepSeek v4.1 Flash while the Skeptic runs on Amazon Ergo 1.0 through the same OpenGateway connector, so the challenge comes from an independent model.
 - **It remembers your yard.** Earlier sightings and traces are recalled on later flights through the same Pinecone memory, and earlier Box field notes are read back into the flock's context.
 - **Spoken yard briefing:** one click combines recent Box field notes with Pinecone memories and reads a short update aloud through Deepgram.
 - **The UI exposes the retrieval layer:** per-signal ranks (BM25, hosted semantic, Gemini text, audio vector, rerank) are shown on every candidate and in the field-guide explorer.
@@ -41,7 +41,7 @@ Browser (React + canvas boids + audio/voice input)
         ▼
 Fly Sprite · Hono server · persistent run history
         │
-        ├── Sprites connector → OpenGateway (DeepSeek v4.1 Flash) — structured agent calls
+        ├── Sprites connector → OpenGateway (DeepSeek v4.1 Flash + Amazon Ergo 1.0) — structured agent calls
         ├── Sprites connector → Deepgram — voice notes (Nova STT) + spoken field note (Aura TTS)
         ├── Sprites connector → Box — archives field note + photo + recording
         ├── Sprites connector → Gemini Embedding 2 — 768-d text + audio vectors

@@ -7,6 +7,7 @@ const GEMINI_MODELS = [...new Set([
     .split(',').map((model) => model.trim()).filter(Boolean),
 ])];
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+const OPENAI_MODEL_ALT = process.env.OPENAI_MODEL_ALT || 'amazon/ergo-1.0-ultrafast';
 let geminiRotation = 0;
 
 // Keep a small cap on concurrent Gemini calls so parallel agents do not trip
@@ -77,7 +78,7 @@ async function geminiJson(prompt: string, model: string): Promise<unknown> {
   return extractJson(text);
 }
 
-async function openAIJson(prompt: string): Promise<unknown> {
+async function openAIJson(prompt: string, model = OPENAI_MODEL): Promise<unknown> {
   const key = process.env.OPENAI_API_KEY;
   const gateway = process.env.OPENAI_GATEWAY_URL;
   const base = (gateway || process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
@@ -91,7 +92,7 @@ async function openAIJson(prompt: string): Promise<unknown> {
     method: 'POST',
     headers,
     body: JSON.stringify({
-      model: OPENAI_MODEL,
+      model,
       temperature: 0.35,
       ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
       messages: [
@@ -109,7 +110,7 @@ async function openAIJson(prompt: string): Promise<unknown> {
   }
   if (!response.ok) {
     const body = await response.text();
-    throw new ModelError(`OpenAI-compatible(${OPENAI_MODEL}) ${response.status}: ${body.slice(0, 300)}`, response.status);
+    throw new ModelError(`OpenAI-compatible(${model}) ${response.status}: ${body.slice(0, 300)}`, response.status);
   }
   const data = await response.json() as any;
   const text = data.choices?.[0]?.message?.content || '';
@@ -117,21 +118,27 @@ async function openAIJson(prompt: string): Promise<unknown> {
   return extractJson(text);
 }
 
-export async function generateJSON<T>(prompt: string, schema: ZodType<T>): Promise<T> {
+export async function generateJSON<T>(prompt: string, schema: ZodType<T>, options: { model?: string } = {}): Promise<T> {
   const hasGemini = !!(process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || process.env.GEMINI_GATEWAY_URL);
   const hasOpenAI = !!(process.env.OPENAI_API_KEY || process.env.OPENAI_GATEWAY_URL || process.env.OPENAI_BASE_URL);
   const providers: Array<{ name: string; call: () => Promise<unknown> }> = [];
 
   if (hasGemini) {
-    // Rotate the starting model so parallel agents spread across models instead
-    // of all hitting the same per-model rate limit.
+    // rotate the starting model so parallel agents spread across models instead
+    // of all hitting the same per-model rate limit
     const start = geminiRotation++ % GEMINI_MODELS.length;
     const models = [...GEMINI_MODELS.slice(start), ...GEMINI_MODELS.slice(0, start)];
     for (const model of models) {
       providers.push({ name: `gemini:${model}`, call: () => withGeminiSlot(() => geminiJson(prompt, model)) });
     }
   }
-  if (hasOpenAI) providers.push({ name: `openai:${OPENAI_MODEL}`, call: () => openAIJson(prompt) });
+  if (hasOpenAI) {
+    // a requested model goes first, then the primary and alternate models act as fallbacks
+    const models = [...new Set([options.model, OPENAI_MODEL, OPENAI_MODEL_ALT].filter(Boolean) as string[])];
+    for (const model of models) {
+      providers.push({ name: `openai:${model}`, call: () => openAIJson(prompt, model) });
+    }
+  }
   if (!providers.length) throw new ModelError('No model provider configured');
 
   let lastError: unknown;
@@ -159,6 +166,10 @@ export function modelName(): string {
   return process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_API_KEY || process.env.GEMINI_GATEWAY_URL
     ? GEMINI_MODEL
     : OPENAI_MODEL;
+}
+
+export function altModelName(): string {
+  return OPENAI_MODEL_ALT;
 }
 
 export const jsonOnly = (instruction: string) =>

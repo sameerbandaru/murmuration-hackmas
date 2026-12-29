@@ -9,7 +9,7 @@ import { BirdGuide, geminiConfigured, loadSpecies } from './birds.js';
 import { boxConfigured, listJournal, recentJournalNotes } from './box.js';
 import { DEMO_AUDIO_URL, DEMO_IMAGE_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
 import { runFlock } from './flock.js';
-import { generateJSON, jsonOnly, modelName } from './llm.js';
+import { altModelName, generateJSON, jsonOnly, modelName } from './llm.js';
 import { PineconeMemory, pineconeMode } from './pinecone.js';
 import { createRun, getRun, listRuns, loadRuns, removeRun, subscribe, touch } from './runStore.js';
 import type { Run } from '../shared/types.js';
@@ -80,6 +80,7 @@ app.get('/api/health', (c) => c.json({
   index: memory.index,
   namespace: memory.namespaceName,
   model: modelName(),
+  altModel: altModelName(),
   sprite: process.env.SPRITE_NAME || null,
   birdsIndex: guide.birdsIndex,
   fieldIndex: guide.fieldIndex,
