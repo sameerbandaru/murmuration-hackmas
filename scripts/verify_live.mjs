@@ -67,6 +67,10 @@ async function main() {
     ['Baltimore oriole', 'Medium black and orange bird with a pointed bill hanging in a fruit tree, giving rich flute-like whistles.'],
     ['Mourning dove', 'Tan gray dove with a long pointed tail and a soft mournful coo-coo-coo call, perched on a wire.'],
     ['Red-tailed hawk', 'Large hawk soaring in wide circles with a rusty red tail and a harsh screaming cry.'],
+    ['American crow', 'Large all-black bird with a heavy bill, fan-shaped tail, and a loud caw-caw call.'],
+    ['Mallard', 'Male duck with a glossy green head, yellow bill, white neck ring, and gray body, quacking on a pond.'],
+    ['Ruby-throated hummingbird', 'Tiny iridescent green bird hovering at a red flower, wings humming, with a metallic chitter.'],
+    ['Downy woodpecker', 'Small black-and-white woodpecker with a white back stripe and a short bill, drumming on a tree trunk.'],
   ];
   for (const [expected, query] of textCases) {
     const res = await jsonFetch('/api/birds/search', {
@@ -77,27 +81,51 @@ async function main() {
     const top3 = names.slice(0, 3).some((name) => normalize(name) === normalize(expected));
     results.retrieval.push({ kind: 'text', expected, top1, top3, ms: res.ms, ranked: names.slice(0, 3) });
     console.log(`  text ${expected}: top1=${top1} top3=${top3} (${res.ms}ms) -> ${names.slice(0, 3).join(', ')}`);
-    await sleep(800);
+    await sleep(700);
+  }
+
+  const audioCases = [
+    ['Northern cardinal', 'demo_cardinal.mp3'],
+    ['Black-capped chickadee', 'black_capped_chickadee_0.mp3'],
+    ['Blue jay', 'blue_jay_0.mp3'],
+    ['American robin', 'american_robin_0.mp3'],
+    ['American goldfinch', 'american_goldfinch_0.mp3'],
+  ];
+  for (const [expected, file] of audioCases) {
+    const audioBase64 = fs.readFileSync(path.join(PUBLIC_DIR, 'birds', 'audio', file)).toString('base64');
+    const res = await jsonFetch('/api/birds/search', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audioBase64, audioMime: 'audio/mpeg', topK: 5 }),
+    });
+    const names = (res.body.candidates || []).map((c) => c.common_name);
+    const top1 = normalize(names[0]) === normalize(expected);
+    const top3 = names.slice(0, 3).some((name) => normalize(name) === normalize(expected));
+    results.retrieval.push({ kind: 'audio', expected, top1, top3, ms: res.ms, ranked: names.slice(0, 3) });
+    console.log(`  audio ${expected}: top1=${top1} top3=${top3} (${res.ms}ms) -> ${names.slice(0, 3).join(', ')}`);
+    await sleep(700);
+  }
+
+  const photoCases = [
+    ['Northern cardinal', 'northern_cardinal.jpg'],
+    ['Blue jay', 'blue_jay.jpg'],
+    ['Black-capped chickadee', 'black_capped_chickadee.jpg'],
+    ['American robin', 'american_robin.jpg'],
+    ['American goldfinch', 'american_goldfinch.jpg'],
+  ];
+  for (const [expected, file] of photoCases) {
+    const imageBase64 = fs.readFileSync(path.join(PUBLIC_DIR, 'birds', 'img', file)).toString('base64');
+    const res = await jsonFetch('/api/birds/search', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imageBase64, imageMime: 'image/jpeg', topK: 5 }),
+    });
+    const names = (res.body.candidates || []).map((c) => c.common_name);
+    const top1 = normalize(names[0]) === normalize(expected);
+    const top3 = names.slice(0, 3).some((name) => normalize(name) === normalize(expected));
+    results.retrieval.push({ kind: 'photo', expected, top1, top3, ms: res.ms, ranked: names.slice(0, 3) });
+    console.log(`  photo ${expected}: top1=${top1} top3=${top3} (${res.ms}ms) -> ${names.slice(0, 3).join(', ')}`);
+    await sleep(700);
   }
 
   const demoAudio = fs.readFileSync(path.join(PUBLIC_DIR, 'birds', 'audio', 'demo_cardinal.mp3')).toString('base64');
-  const audioRes = await jsonFetch('/api/birds/search', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ audioBase64: demoAudio, audioMime: 'audio/mpeg', topK: 5 }),
-  });
-  const audioNames = (audioRes.body.candidates || []).map((c) => c.common_name);
-  results.retrieval.push({ kind: 'audio', expected: 'Northern cardinal', top1: normalize(audioNames[0]) === 'northern cardinal', top3: audioNames.slice(0, 3).includes('Northern cardinal'), ms: audioRes.ms, ranked: audioNames.slice(0, 3) });
-  console.log(`  audio Northern cardinal: (${audioRes.ms}ms) -> ${audioNames.slice(0, 3).join(', ')}`);
-  await sleep(800);
-
   const demoPhoto = fs.readFileSync(path.join(PUBLIC_DIR, 'birds', 'img', 'northern_cardinal.jpg')).toString('base64');
-  const photoRes = await jsonFetch('/api/birds/search', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imageBase64: demoPhoto, imageMime: 'image/jpeg', topK: 5 }),
-  });
-  const photoNames = (photoRes.body.candidates || []).map((c) => c.common_name);
-  results.retrieval.push({ kind: 'photo', expected: 'Northern cardinal', top1: normalize(photoNames[0]) === 'northern cardinal', top3: photoNames.slice(0, 3).includes('Northern cardinal'), ms: photoRes.ms, ranked: photoNames.slice(0, 3) });
-  console.log(`  photo Northern cardinal: (${photoRes.ms}ms) -> ${photoNames.slice(0, 3).join(', ')}`);
-  await sleep(800);
-
   const multiRes = await jsonFetch('/api/birds/search', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -109,14 +137,23 @@ async function main() {
   results.retrieval.push({ kind: 'multimodal', expected: 'Northern cardinal', top1: normalize(multiTop?.common_name) === 'northern cardinal', top3: true, ms: multiRes.ms, ranked: (multiRes.body.candidates || []).slice(0, 3).map((c) => c.common_name), ranks: multiTop?.ranks });
   console.log(`  multimodal Northern cardinal: (${multiRes.ms}ms) -> ${(multiRes.body.candidates || []).slice(0, 3).map((c) => c.common_name).join(', ')}`);
 
-  const textCasesResult = results.retrieval.filter((r) => r.kind === 'text');
-  const textTop1 = textCasesResult.filter((r) => r.top1).length;
-  const textTop3 = textCasesResult.filter((r) => r.top3).length;
-  const textTotal = textCasesResult.length;
-  record('text retrieval top-1 accuracy', textTop1 >= textTotal - 1, `${textTop1}/${textTotal}`);
-  record('text retrieval top-3 accuracy', textTop3 === textTotal, `${textTop3}/${textTotal}`);
-  record('audio retrieval top-3', results.retrieval.find((r) => r.kind === 'audio')?.top3 === true, results.retrieval.find((r) => r.kind === 'audio')?.ranked.join(', '));
-  record('photo retrieval top-1', results.retrieval.find((r) => r.kind === 'photo')?.top1 === true, results.retrieval.find((r) => r.kind === 'photo')?.ranked.join(', '));
+  const accuracy = (kind) => {
+    const items = results.retrieval.filter((item) => item.kind === kind);
+    return {
+      top1: items.filter((item) => item.top1).length,
+      top3: items.filter((item) => item.top3).length,
+      total: items.length,
+    };
+  };
+  const textScore = accuracy('text');
+  const audioScore = accuracy('audio');
+  const photoScore = accuracy('photo');
+  record('text retrieval top-1 accuracy', textScore.top1 >= textScore.total - 1, `${textScore.top1}/${textScore.total}`);
+  record('text retrieval top-3 accuracy', textScore.top3 === textScore.total, `${textScore.top3}/${textScore.total}`);
+  record('audio retrieval top-1 accuracy', audioScore.top1 === audioScore.total, `${audioScore.top1}/${audioScore.total}`);
+  record('audio retrieval top-3 accuracy', audioScore.top3 === audioScore.total, `${audioScore.top3}/${audioScore.total}`);
+  record('photo retrieval top-1 accuracy', photoScore.top1 === photoScore.total, `${photoScore.top1}/${photoScore.total}`);
+  record('photo retrieval top-3 accuracy', photoScore.top3 === photoScore.total, `${photoScore.top3}/${photoScore.total}`);
   record('multimodal retrieval top-1', results.retrieval.find((r) => r.kind === 'multimodal')?.top1 === true, JSON.stringify(multiTop?.ranks));
 
   // Deepgram voice roundtrip
