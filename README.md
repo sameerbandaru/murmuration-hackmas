@@ -65,6 +65,33 @@ Fly Sprite · Hono server · persistent run history
 - **Latest results:** see [docs/VERIFICATION.md](docs/VERIFICATION.md) and [docs/verification.json](docs/verification.json). At the last run, 21 of 21 checks passed: text retrieval 7/8 top-1 and 8/8 top-3, audio, photo, and multimodal queries returned Northern cardinal first, Deepgram roundtrip matched exactly, and the demo flight archived three files with verified SHA-256 hashes.
 - **Runtime proof:** the **Proof** tab and `GET /api/proof` show active connectors, zero raw provider keys in the Sprite environment, index names, corpus counts, and retrieval signals.
 
+## Sponsor map
+
+| Partner | What it does in Murmuration | Where to verify |
+| --- | --- | --- |
+| **Fly.io Sprites** | One Sprite runs the Hono API and static app on port 8080 with durable disk history. Every provider call goes through the Sprite connector gateway, and the process environment holds zero raw provider keys. | `/api/proof`, `scripts/verify_live.mjs`, Proof tab |
+| **Pinecone** | Two field-guide indexes plus one memory index. `murmuration-birds` runs hosted hybrid search with BM25, `llama-text-embed-v2`, and RRF. `murmuration-field` stores Gemini Embedding 2 vectors for 50 species texts, 93 recordings, and 49 photos. `murmuration` stores flock traces and yard memories. `bge-reranker-v2-m3` reranks candidates and traces. | `/api/birds/search`, Pinecone memory and field guide tab, retrieval benchmark in [docs/VERIFICATION.md](docs/VERIFICATION.md) |
+| **Gemini Embedding 2** | Produces 768-d text, audio, and photo vectors through a Custom API connector so all three modalities share one search space. | `POST /api/birds/search` with `query`, `audioBase64`, and `imageBase64` |
+| **Deepgram** | Nova-3 transcribes voice notes into the field note. Aura-2 reads the field note aloud and voices the yard briefing. | `POST /api/transcribe`, `POST /api/speak`, `POST /api/briefing` |
+| **Box** | Archives every field note, species photo, and recording to `Murmuration Yard Journal`, downloads each file back for SHA-256 verification, reads earlier notes into new flights, and powers the Box journal tab. | Box archive block with verified badge, `GET /api/box/journal` |
+| **OpenGateway** | OpenAI-compatible LLM connector running DeepSeek v4.1 Flash for agents and synthesis, with Amazon Ergo 1.0 as a fallback model. | `/api/health` model fields, flight log |
+
+## Limits and honest notes
+
+- The field guide covers 50 common North American species. It is not a complete continental list.
+- Audio-only matching is weaker than text matching on arbitrary recordings. The signature demo combines a written description with a real recording and photo, and audio is one signal among several.
+- Flights take roughly 80 to 120 seconds because three agents run two rounds and the editor writes the final note. The landing page also opens the latest completed field note instantly.
+- There are no user accounts yet. Yard memory and the Box journal belong to the single Sprite owner. WorkOS is not integrated.
+- Model output can still be wrong. The field note shows confidence, alternatives, citations, and preserved disagreement so a person can check the call.
+- The corpus uses Wikipedia extracts and Wikimedia Commons recordings with attribution stored in metadata. Rebuilding the corpus requires a Gemini API key and ffmpeg.
+
+## Why this stands out
+
+- It answers the Pinecone judge's own example directly: bird Wikipedia text, Gemini Embedding 2 audio and photo vectors, parallel agents, shared Pinecone memory, and preserved disagreement.
+- It makes Pinecone retrieval inspectable: every candidate shows BM25, hosted semantic, Gemini text, audio, photo, and rerank ranks in the UI.
+- It closes the loop across every connector: Pinecone retrieves and remembers, Deepgram listens and speaks, Box archives and feeds notes back, OpenGateway runs the flock, and Gemini embeds three modalities.
+- It ships evidence: 16 unit tests, a rerunnable live verification script, 21 passing live checks, measured retrieval accuracy, and SHA-256 verification of archived Box files.
+
 ## Bird corpus
 
 50 North American species with Wikipedia extracts and 93 short field recordings from Wikimedia Commons / Xeno-canto (trimmed to 20s MP3 with attribution kept in metadata). Rebuild with:
