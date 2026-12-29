@@ -1,0 +1,72 @@
+{
+  "runs": [
+    {
+      "at": "2026-12-29T23:34:05.624Z",
+      "commit": "aec5f11",
+      "mode": "live",
+      "summary": {
+        "cases": 5,
+        "passed": 5,
+        "accuracy": 1,
+        "citationCoverage": 1,
+        "disagreementScore": 1,
+        "avgSeconds": 40.8,
+        "maxSeconds": 51,
+        "allAgentsCases": 5,
+        "boxVerifiedCases": 5
+      },
+      "cases": [
+        {
+          "id": "cardinal-multimodal",
+          "correct": true,
+          "predicted": "Northern cardinal",
+          "citationCoverage": 1,
+          "disagreementScore": 1,
+          "seconds": 51,
+          "traces": 21,
+          "passed": true
+        },
+        {
+          "id": "chickadee-text",
+          "correct": true,
+          "predicted": "Black-capped chickadee",
+          "citationCoverage": 1,
+          "disagreementScore": 1,
+          "seconds": 35,
+          "traces": 21,
+          "passed": true
+        },
+        {
+          "id": "blue-jay-text",
+          "correct": true,
+          "predicted": "Blue jay",
+          "citationCoverage": 1,
+          "disagreementScore": 1,
+          "seconds": 41,
+          "traces": 21,
+          "passed": true
+        },
+        {
+          "id": "chipping-sparrow-text",
+          "correct": true,
+          "predicted": "Chipping sparrow",
+          "citationCoverage": 1,
+          "disagreementScore": 1,
+          "seconds": 37,
+          "traces": 21,
+          "passed": true
+        },
+        {
+          "id": "goldfinch-text",
+          "correct": true,
+          "predicted": "American goldfinch",
+          "citationCoverage": 1,
+          "disagreementScore": 1,
+          "seconds": 40,
+          "traces": 22,
+          "passed": true
+        }
+      ]
+    }
+  ]
+}
