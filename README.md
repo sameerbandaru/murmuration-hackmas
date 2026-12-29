@@ -64,6 +64,7 @@ Fly Sprite · Hono server · persistent run history
 - **Unit tests:** `npm test` runs 32 tests across 6 files covering Pinecone connector transport, Box file classification and field note content, source matching and identification helpers, model JSON extraction, WorkOS session helpers, and corpus integrity.
 - **Live checks:** `node scripts/verify_live.mjs --with-flight` checks health, zero raw keys, all six connectors, retrieval accuracy, Deepgram voice roundtrip, Box journal, yard briefing, and one end-to-end demo flight.
 - **Latest results:** see [docs/VERIFICATION.md](docs/VERIFICATION.md) and [docs/verification.json](docs/verification.json). At the last run, 25 of 25 checks passed: WorkOS AuthKit is configured and redirects to the hosted sign-in page, text retrieval reached 11/12 top-1 and 12/12 top-3, audio retrieval reached 5/5 top-1, photo retrieval reached 5/5 top-1, the multimodal query returned Northern cardinal first, Deepgram roundtrip matched exactly, and the demo flight archived three files with verified SHA-256 hashes.
+- **Design paper:** [docs/WHITE_PAPER.md](docs/WHITE_PAPER.md) explains the retrieval architecture, connector boundaries, evaluation method, and honest limits.
 - **Runtime proof:** the **Proof** tab and `GET /api/proof` show active connectors, zero raw provider keys in the Sprite environment, index names, corpus counts, and retrieval signals.
 
 ## Sponsor map
