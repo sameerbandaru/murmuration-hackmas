@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T10:38:38.829Z",
+  "generatedAt": "2026-12-29T16:35:10.538Z",
   "baseUrl": "https://murmuration-cak42.sprites.app",
   "checks": [
     {
@@ -30,7 +30,7 @@
     {
       "name": "proof endpoint",
       "passed": true,
-      "detail": "generatedAt=2026-12-29T10:38:42.249Z"
+      "detail": "generatedAt=2026-12-29T16:35:14.412Z"
     },
     {
       "name": "zero raw provider keys in Sprite env",
@@ -38,14 +38,24 @@
       "detail": "rawKeysInEnv=[]"
     },
     {
-      "name": "all five connectors on",
+      "name": "all six connectors on",
       "passed": true,
-      "detail": "{\"pinecone\":true,\"deepgram\":true,\"box\":true,\"openGateway\":true,\"geminiEmbeddings\":true}"
+      "detail": "{\"pinecone\":true,\"deepgram\":true,\"box\":true,\"openGateway\":true,\"geminiEmbeddings\":true,\"workos\":true}"
     },
     {
       "name": "corpus loaded",
       "passed": true,
       "detail": "species=50, audio=93, photos=49"
+    },
+    {
+      "name": "WorkOS AuthKit configured",
+      "passed": true,
+      "detail": "configured=true, user=signed out"
+    },
+    {
+      "name": "WorkOS sign-in redirect",
+      "passed": true,
+      "detail": "status=302"
     },
     {
       "name": "text retrieval top-1 accuracy",
@@ -75,7 +85,7 @@
     {
       "name": "Deepgram speech synthesis",
       "passed": true,
-      "detail": "status=200, bytes=24768"
+      "detail": "status=200, bytes=23328"
     },
     {
       "name": "Deepgram voice roundtrip",
@@ -90,12 +100,12 @@
     {
       "name": "yard briefing uses Box and Pinecone",
       "passed": true,
-      "detail": "boxNotes=4, memories=6, audioBytes=194976"
+      "detail": "boxNotes=4, memories=6, audioBytes=193824"
     },
     {
       "name": "demo flight completes",
       "passed": true,
-      "detail": "79s, species=Northern cardinal, confidence=0.9"
+      "detail": "96s, species=Northern cardinal, confidence=0.93"
     },
     {
       "name": "demo flight identifies Northern cardinal",
@@ -105,7 +115,7 @@
     {
       "name": "demo flight archives verified Box files",
       "passed": true,
-      "detail": "files=3, sha256=766f0750a2012347"
+      "detail": "files=3, sha256=33ab2735a94578fc"
     }
   ],
   "retrieval": [
@@ -114,7 +124,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 1561,
+      "ms": 1916,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -126,7 +136,7 @@
       "expected": "Black-capped chickadee",
       "top1": true,
       "top3": true,
-      "ms": 1378,
+      "ms": 2211,
       "ranked": [
         "Black-capped chickadee",
         "Eastern phoebe",
@@ -138,7 +148,7 @@
       "expected": "Blue jay",
       "top1": true,
       "top3": true,
-      "ms": 1261,
+      "ms": 1182,
       "ranked": [
         "Blue jay",
         "Great blue heron",
@@ -150,7 +160,7 @@
       "expected": "Chipping sparrow",
       "top1": true,
       "top3": true,
-      "ms": 1216,
+      "ms": 1788,
       "ranked": [
         "Chipping sparrow",
         "Eastern phoebe",
@@ -162,7 +172,7 @@
       "expected": "American goldfinch",
       "top1": true,
       "top3": true,
-      "ms": 1200,
+      "ms": 1284,
       "ranked": [
         "American goldfinch",
         "American redstart",
@@ -174,7 +184,7 @@
       "expected": "Baltimore oriole",
       "top1": false,
       "top3": true,
-      "ms": 1250,
+      "ms": 1541,
       "ranked": [
         "Cedar waxwing",
         "Baltimore oriole",
@@ -186,7 +196,7 @@
       "expected": "Mourning dove",
       "top1": true,
       "top3": true,
-      "ms": 1191,
+      "ms": 1870,
       "ranked": [
         "Mourning dove",
         "Eastern phoebe",
@@ -198,7 +208,7 @@
       "expected": "Red-tailed hawk",
       "top1": true,
       "top3": true,
-      "ms": 1252,
+      "ms": 2055,
       "ranked": [
         "Red-tailed hawk",
         "Cooper's hawk",
@@ -210,7 +220,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 1780,
+      "ms": 3974,
       "ranked": [
         "Northern cardinal",
         "American redstart",
@@ -222,7 +232,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 1592,
+      "ms": 2951,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -234,7 +244,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 3211,
+      "ms": 5162,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -251,20 +261,20 @@
     }
   ],
   "flight": {
-    "id": "run_EwtM44sPPG",
+    "id": "run_Jli3UGQZoh",
     "status": "done",
-    "seconds": 79,
+    "seconds": 96,
     "species": "Northern cardinal",
-    "confidence": 0.9,
+    "confidence": 0.93,
     "traces": 21,
-    "citations": 6,
-    "alternatives": 5,
+    "citations": 3,
+    "alternatives": 4,
     "disagreements": 3,
     "boxVerified": true,
     "boxFiles": 3,
-    "boxNoteSha256": "766f0750a20123471d2fa3ef7226e99cb9bd5609675ea01368fe7bca95b919a2",
+    "boxNoteSha256": "33ab2735a94578fc12cf31a32ebb0d376757d8352759613652ae153995d9f6e8",
     "stats": {
-      "pineconeReads": 38,
+      "pineconeReads": 62,
       "pineconeWrites": 32,
       "recalledMemories": 5,
       "agents": 3,
@@ -272,8 +282,8 @@
     }
   },
   "summary": {
-    "passed": 21,
+    "passed": 23,
     "failed": 0,
-    "total": 21
+    "total": 23
   }
 }
