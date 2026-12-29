@@ -98,9 +98,12 @@ async function runAgent(apiId, params) {
   if (!start.ok) throw new Error(`Mindcase ${start.status}: ${JSON.stringify(result).slice(0, 300)}`);
 
   let guard = 0;
+  let notFound = 0;
   while (['queued', 'running'].includes(result.status) && guard++ < 90) {
     await new Promise((r) => setTimeout(r, 2000));
     const poll = await fetch(`${API}/jobs/${result.job_id}/results`, { headers });
+    // a freshly created job can briefly return 404 before results are addressable
+    if (poll.status === 404 && notFound++ < 5) continue;
     result = await poll.json();
     if (!poll.ok) throw new Error(`Mindcase poll ${poll.status}: ${JSON.stringify(result).slice(0, 300)}`);
   }
