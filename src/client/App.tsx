@@ -382,6 +382,7 @@ export default function App() {
   const [proofBusy, setProofBusy] = useState(false);
   const [authConfigured, setAuthConfigured] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [memoryQuery, setMemoryQuery] = useState('');
   const [memoryHits, setMemoryHits] = useState<MemoryHit[]>([]);
   const [memoryBusy, setMemoryBusy] = useState(false);
@@ -401,6 +402,14 @@ export default function App() {
   const photoInput = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get('auth_error');
+    if (error) {
+      setAuthError(error);
+      params.delete('auth_error');
+      const next = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${next ? `?${next}` : ''}`);
+    }
     try { setSweater(window.localStorage.getItem('murmuration-sweater') === '1'); } catch { /* storage may be unavailable */ }
     fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => null);
     fetch('/api/runs').then((r) => r.json()).then(setRuns).catch(() => []);
@@ -733,6 +742,14 @@ export default function App() {
           {run && <button className="new-flight" onClick={newFlight}><Plus size={15} /> New flight</button>}
         </div>
       </header>
+
+      {authError && (
+        <div className="auth-banner">
+          <AlertTriangle size={14} />
+          <span>Sign-in did not finish: {authError}</span>
+          <button onClick={() => setAuthError(null)}>Dismiss</button>
+        </div>
+      )}
 
       {!run ? (
         <main className="landing">
