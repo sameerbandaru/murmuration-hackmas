@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T16:35:10.538Z",
+  "generatedAt": "2026-12-29T16:51:02.335Z",
   "baseUrl": "https://murmuration-cak42.sprites.app",
   "checks": [
     {
@@ -30,7 +30,7 @@
     {
       "name": "proof endpoint",
       "passed": true,
-      "detail": "generatedAt=2026-12-29T16:35:14.412Z"
+      "detail": "generatedAt=2026-12-29T16:51:06.173Z"
     },
     {
       "name": "zero raw provider keys in Sprite env",
@@ -60,22 +60,32 @@
     {
       "name": "text retrieval top-1 accuracy",
       "passed": true,
-      "detail": "7/8"
+      "detail": "11/12"
     },
     {
       "name": "text retrieval top-3 accuracy",
       "passed": true,
-      "detail": "8/8"
+      "detail": "12/12"
     },
     {
-      "name": "audio retrieval top-3",
+      "name": "audio retrieval top-1 accuracy",
       "passed": true,
-      "detail": "Northern cardinal, American redstart, Indigo bunting"
+      "detail": "5/5"
     },
     {
-      "name": "photo retrieval top-1",
+      "name": "audio retrieval top-3 accuracy",
       "passed": true,
-      "detail": "Northern cardinal, Scarlet tanager, Red-bellied woodpecker"
+      "detail": "5/5"
+    },
+    {
+      "name": "photo retrieval top-1 accuracy",
+      "passed": true,
+      "detail": "5/5"
+    },
+    {
+      "name": "photo retrieval top-3 accuracy",
+      "passed": true,
+      "detail": "5/5"
     },
     {
       "name": "multimodal retrieval top-1",
@@ -85,7 +95,7 @@
     {
       "name": "Deepgram speech synthesis",
       "passed": true,
-      "detail": "status=200, bytes=23328"
+      "detail": "status=200, bytes=25776"
     },
     {
       "name": "Deepgram voice roundtrip",
@@ -100,12 +110,12 @@
     {
       "name": "yard briefing uses Box and Pinecone",
       "passed": true,
-      "detail": "boxNotes=4, memories=6, audioBytes=193824"
+      "detail": "boxNotes=4, memories=6, audioBytes=192096"
     },
     {
       "name": "demo flight completes",
       "passed": true,
-      "detail": "96s, species=Northern cardinal, confidence=0.93"
+      "detail": "89s, species=Northern cardinal, confidence=0.94"
     },
     {
       "name": "demo flight identifies Northern cardinal",
@@ -115,7 +125,7 @@
     {
       "name": "demo flight archives verified Box files",
       "passed": true,
-      "detail": "files=3, sha256=33ab2735a94578fc"
+      "detail": "files=3, sha256=c84836580cbaba86"
     }
   ],
   "retrieval": [
@@ -124,7 +134,7 @@
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 1916,
+      "ms": 5384,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -136,7 +146,7 @@
       "expected": "Black-capped chickadee",
       "top1": true,
       "top3": true,
-      "ms": 2211,
+      "ms": 2937,
       "ranked": [
         "Black-capped chickadee",
         "Eastern phoebe",
@@ -148,7 +158,7 @@
       "expected": "Blue jay",
       "top1": true,
       "top3": true,
-      "ms": 1182,
+      "ms": 1225,
       "ranked": [
         "Blue jay",
         "Great blue heron",
@@ -160,7 +170,7 @@
       "expected": "Chipping sparrow",
       "top1": true,
       "top3": true,
-      "ms": 1788,
+      "ms": 1558,
       "ranked": [
         "Chipping sparrow",
         "Eastern phoebe",
@@ -172,7 +182,7 @@
       "expected": "American goldfinch",
       "top1": true,
       "top3": true,
-      "ms": 1284,
+      "ms": 1162,
       "ranked": [
         "American goldfinch",
         "American redstart",
@@ -184,7 +194,7 @@
       "expected": "Baltimore oriole",
       "top1": false,
       "top3": true,
-      "ms": 1541,
+      "ms": 1225,
       "ranked": [
         "Cedar waxwing",
         "Baltimore oriole",
@@ -196,7 +206,7 @@
       "expected": "Mourning dove",
       "top1": true,
       "top3": true,
-      "ms": 1870,
+      "ms": 1397,
       "ranked": [
         "Mourning dove",
         "Eastern phoebe",
@@ -208,7 +218,7 @@
       "expected": "Red-tailed hawk",
       "top1": true,
       "top3": true,
-      "ms": 2055,
+      "ms": 1191,
       "ranked": [
         "Red-tailed hawk",
         "Cooper's hawk",
@@ -216,11 +226,59 @@
       ]
     },
     {
+      "kind": "text",
+      "expected": "American crow",
+      "top1": true,
+      "top3": true,
+      "ms": 2199,
+      "ranked": [
+        "American crow",
+        "Wild turkey",
+        "Belted kingfisher"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Mallard",
+      "top1": true,
+      "top3": true,
+      "ms": 1146,
+      "ranked": [
+        "Mallard",
+        "Wood duck",
+        "Common grackle"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Ruby-throated hummingbird",
+      "top1": true,
+      "top3": true,
+      "ms": 1156,
+      "ranked": [
+        "Ruby-throated hummingbird",
+        "European starling",
+        "American redstart"
+      ]
+    },
+    {
+      "kind": "text",
+      "expected": "Downy woodpecker",
+      "top1": true,
+      "top3": true,
+      "ms": 1153,
+      "ranked": [
+        "Downy woodpecker",
+        "Pileated woodpecker",
+        "Hairy woodpecker"
+      ]
+    },
+    {
       "kind": "audio",
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 3974,
+      "ms": 1717,
       "ranked": [
         "Northern cardinal",
         "American redstart",
@@ -228,11 +286,59 @@
       ]
     },
     {
+      "kind": "audio",
+      "expected": "Black-capped chickadee",
+      "top1": true,
+      "top3": true,
+      "ms": 1089,
+      "ranked": [
+        "Black-capped chickadee",
+        "Eastern towhee",
+        "Chipping sparrow"
+      ]
+    },
+    {
+      "kind": "audio",
+      "expected": "Blue jay",
+      "top1": true,
+      "top3": true,
+      "ms": 959,
+      "ranked": [
+        "Blue jay",
+        "Common grackle",
+        "Downy woodpecker"
+      ]
+    },
+    {
+      "kind": "audio",
+      "expected": "American robin",
+      "top1": true,
+      "top3": true,
+      "ms": 1037,
+      "ranked": [
+        "American robin",
+        "Carolina wren",
+        "European starling"
+      ]
+    },
+    {
+      "kind": "audio",
+      "expected": "American goldfinch",
+      "top1": true,
+      "top3": true,
+      "ms": 1083,
+      "ranked": [
+        "American goldfinch",
+        "House wren",
+        "Song sparrow"
+      ]
+    },
+    {
       "kind": "photo",
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 2951,
+      "ms": 1101,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -240,11 +346,59 @@
       ]
     },
     {
+      "kind": "photo",
+      "expected": "Blue jay",
+      "top1": true,
+      "top3": true,
+      "ms": 1317,
+      "ranked": [
+        "Blue jay",
+        "Eastern bluebird",
+        "White-breasted nuthatch"
+      ]
+    },
+    {
+      "kind": "photo",
+      "expected": "Black-capped chickadee",
+      "top1": true,
+      "top3": true,
+      "ms": 1435,
+      "ranked": [
+        "Black-capped chickadee",
+        "Tufted titmouse",
+        "Downy woodpecker"
+      ]
+    },
+    {
+      "kind": "photo",
+      "expected": "American robin",
+      "top1": true,
+      "top3": true,
+      "ms": 1308,
+      "ranked": [
+        "American robin",
+        "Baltimore oriole",
+        "American redstart"
+      ]
+    },
+    {
+      "kind": "photo",
+      "expected": "American goldfinch",
+      "top1": true,
+      "top3": true,
+      "ms": 1301,
+      "ranked": [
+        "American goldfinch",
+        "Baltimore oriole",
+        "Cedar waxwing"
+      ]
+    },
+    {
       "kind": "multimodal",
       "expected": "Northern cardinal",
       "top1": true,
       "top3": true,
-      "ms": 5162,
+      "ms": 4808,
       "ranked": [
         "Northern cardinal",
         "Scarlet tanager",
@@ -261,29 +415,29 @@
     }
   ],
   "flight": {
-    "id": "run_Jli3UGQZoh",
+    "id": "run_nXdUo9gNM1",
     "status": "done",
-    "seconds": 96,
+    "seconds": 89,
     "species": "Northern cardinal",
-    "confidence": 0.93,
+    "confidence": 0.94,
     "traces": 21,
-    "citations": 3,
-    "alternatives": 4,
-    "disagreements": 3,
+    "citations": 6,
+    "alternatives": 5,
+    "disagreements": 2,
     "boxVerified": true,
     "boxFiles": 3,
-    "boxNoteSha256": "33ab2735a94578fc12cf31a32ebb0d376757d8352759613652ae153995d9f6e8",
+    "boxNoteSha256": "c84836580cbaba860d7e668f73d38e86da39d4721df5739481aa6b3194cc5762",
     "stats": {
-      "pineconeReads": 62,
-      "pineconeWrites": 32,
+      "pineconeReads": 47,
+      "pineconeWrites": 16,
       "recalledMemories": 5,
       "agents": 3,
       "birdCandidates": 6
     }
   },
   "summary": {
-    "passed": 23,
+    "passed": 25,
     "failed": 0,
-    "total": 23
+    "total": 25
   }
 }
