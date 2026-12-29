@@ -68,6 +68,29 @@ const STATUS_COPY: Record<Run['status'], string> = {
 
 const isActive = (run: Run | null) => !!run && !['done', 'error'].includes(run.status);
 
+const PRESETS = [
+  {
+    label: 'Northern cardinal',
+    text: "I saw a bright red bird in my backyard with a pointed crest, a black mask around its face, and a thick orange-red bill. It was singing a clear, slurred whistle that sounded like 'cheer-cheer-cheer'.",
+  },
+  {
+    label: 'Black-capped chickadee',
+    text: 'A tiny bird with a black cap and bib, white cheeks, and a clear two-note fee-bee whistle visited my feeder.',
+  },
+  {
+    label: 'Blue jay',
+    text: 'A large crested blue bird with a white face and a black necklace across its chest landed in my oak tree, making a loud harsh jay-jay call.',
+  },
+  {
+    label: 'Chipping sparrow',
+    text: 'A small brown bird with a white stripe over the eye and a chestnut cap was hopping on my lawn, giving a sharp chip call.',
+  },
+  {
+    label: 'American goldfinch',
+    text: 'A small bright yellow bird with black wings and a conical bill was feeding on thistle seeds, calling po-ta-to-chip in flight.',
+  },
+];
+
 function formatTime(value: string): string {
   return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
@@ -638,9 +661,9 @@ export default function App() {
             <div className="eyebrow"><Sparkles size={14} /> Fly.io Hackmas · Pinecone × Sprites</div>
             <h1>What was that bird?<br /><em>Release a flock.</em></h1>
             <p className="hero-lede">
-              Describe what you saw or heard—or drop in a recording. Three investigators search a curated
-              North American bird guide in Pinecone, argue through a shared memory, and leave you a cited
-              field note with the dissent intact.
+              Describe what you saw or heard, drop in a recording, or add a photo. Three investigators search a
+              curated North American bird guide in Pinecone, argue through a shared memory, and leave you a
+              cited field note with the dissent intact.
             </p>
 
             <div className="question-box">
@@ -697,12 +720,18 @@ export default function App() {
                   </span>
                 </div>
               )}
+              <div className="preset-row">
+                <span>Try a field note:</span>
+                {PRESETS.map((preset) => (
+                  <button key={preset.label} onClick={() => setQuestion(preset.text)}>{preset.label}</button>
+                ))}
+              </div>
               <div className="launch-row">
                 <button className="primary" disabled={!question.trim() || busy} onClick={() => startRun(false)}>
                   {busy ? <Loader2 className="spin" size={18} /> : <Zap size={18} />}
                   Release the flock <ArrowRight size={17} />
                 </button>
-                <span>3 agents · 2 rounds · 1 shared Pinecone memory</span>
+                <span>3 agents · 2 models · 5 connectors</span>
               </div>
             </div>
 
