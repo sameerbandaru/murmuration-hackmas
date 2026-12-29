@@ -83,7 +83,7 @@ function sourceDigest(sources: Source[]): string {
     const audio = source.audio?.length
       ? `\nField recordings: ${source.audio.map((a) => `${a.title || a.url} (${a.credit || 'unknown recordist'}, ${a.license || 'see source'})`).join('; ')}`
       : '';
-    return `[${source.id}] ${source.title}${source.url ? ` (${source.url})` : ''}${rankText ? ` — retrieval: ${rankText}` : ''}${audio}\n${source.text.slice(0, 700)}`;
+    return `[${source.id}] ${source.title}${source.url ? ` (${source.url})` : ''}${rankText ? ` — retrieval: ${rankText}` : ''}${audio}\n${source.text.slice(0, 450)}`;
   }).join('\n\n---\n\n');
 }
 
@@ -169,14 +169,14 @@ A person described a bird they saw or heard in their yard${run.audioUrl ? ' and 
 Their field note: "${run.question}"
 
 Pinecone retrieved these candidate species from a curated North American bird field guide using BM25 full-text, hosted llama embeddings, Gemini multimodal embeddings (text, audio, photo), and bge reranking. The candidates are ordered by the retrieval pipeline — but the ordering is evidence, not a verdict.
-${sourceDigest(sources)}
-
+${sourceDigest(sources.slice(0, 4))}
+${agent === 'weaver' ? `
 Relevant memories from earlier flights in this yard:
-${prior.length ? traceDigest(prior.slice(0, 3), 300) : 'No earlier memories yet.'}
+${prior.length ? traceDigest(prior.slice(0, 2), 240) : 'No earlier memories yet.'}
 
 Earlier field notes archived in this yard's Box journal:
-${boxJournal ? boxJournal.slice(0, 700) : 'No earlier Box field notes yet.'}
-
+${boxJournal ? boxJournal.slice(0, 450) : 'No earlier Box field notes yet.'}
+` : ''}
 Your lens: ${lens[agent]}
 
 Produce exactly 3 atomic findings. Each finding must be specific, grounded in the supplied candidate evidence or clearly labelled as an inference. Do not invent species outside the candidate list. Cite source IDs in sourceIds.
@@ -223,7 +223,7 @@ async function crossExamine(
   }
   let candidates = hits.map((hit) => hitToTrace(hit, run.id));
   if (candidates.length < 2) candidates = fallback;
-  const other = candidates.filter((trace) => trace.agent !== agent).slice(0, 6);
+  const other = candidates.filter((trace) => trace.agent !== agent).slice(0, 4);
   if (!other.length) return [];
 
   const prompt = jsonOnly(`You are ${profile.name}, cross-examining the flock's shared Pinecone memory during a bird identification.
@@ -231,7 +231,7 @@ Your specialty: ${profile.role}
 The person's field note: "${run.question}"
 
 These traces were retrieved from Pinecone with hybrid semantic + full-text search:
-${traceDigest(other, 360)}
+${traceDigest(other, 260)}
 
 Candidate species still on the table:
 ${sources.map((source) => `[${source.id}] ${source.title}`).join('\n')}
@@ -334,13 +334,13 @@ Candidate species retrieved from Pinecone (use ONLY these species; do not invent
 ${sources.map((source) => `[${source.id}] ${source.title}${source.ranks?.rerank ? ` (rerank #${source.ranks.rerank})` : ''}`).join('\n')}
 
 Most relevant flock traces (reranked):
-${traceDigest(ranked.slice(0, 8), 500)}
+${traceDigest(ranked.slice(0, 6), 350)}
 
 Earlier memories recalled for this flight:
-${prior.length ? traceDigest(prior.slice(0, 3), 300) : 'None.'}
+${prior.length ? traceDigest(prior.slice(0, 2), 220) : 'None.'}
 
 Earlier field notes archived in this yard's Box journal:
-${boxJournal ? boxJournal.slice(0, 700) : 'None.'}
+${boxJournal ? boxJournal.slice(0, 450) : 'None.'}
 
 Pick the most likely candidate species and explain the identification. Preserve real disagreement instead of forcing consensus. Do not invent facts or citations. Cite source IDs in citationIds. Mention earlier memory only if it genuinely changes or reinforces the identification.
 Return JSON:
@@ -459,7 +459,7 @@ export async function runFlock(
     let boxJournal = '';
     try {
       const notes = await recentJournalNotes(2);
-      boxJournal = notes.map((note) => `[${note.name} | ${note.createdAt.slice(0, 10)}]\n${note.text.slice(0, 700)}`).join('\n\n---\n\n');
+      boxJournal = notes.map((note) => `[${note.name} | ${note.createdAt.slice(0, 10)}]\n${note.text.slice(0, 450)}`).join('\n\n---\n\n');
     } catch {
       boxJournal = '';
     }
