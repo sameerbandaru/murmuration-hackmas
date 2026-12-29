@@ -184,6 +184,10 @@ async function main() {
     `boxNotes=${briefing.body.sources?.boxNotes}, memories=${briefing.body.sources?.memories}, audioBytes=${briefing.body.audioBase64 ? Buffer.from(briefing.body.audioBase64, 'base64').length : 0}`);
 
   const runsList = await jsonFetch('/api/runs');
+  const yard = await jsonFetch('/api/yard');
+  record('yard almanac aggregates first sightings and repeat visits',
+    yard.ok && yard.body.sightings >= 1 && yard.body.speciesCount >= 1 && Array.isArray(yard.body.timeline),
+    `scope=${yard.body.scope}, species=${yard.body.speciesCount}, sightings=${yard.body.sightings}, top=${yard.body.species?.[0]?.commonName} x${yard.body.species?.[0]?.count}`);
   const radioRun = (runsList.body || []).find((run) => run.status === 'done' && run.answer);
   if (radioRun) {
     const radio = await jsonFetch(`/api/runs/${radioRun.id}/radio`, { method: 'POST' });
@@ -192,6 +196,23 @@ async function main() {
     const audioOk = segments.length >= 4 && segments.every((segment) => segment.audioBase64 && Buffer.from(segment.audioBase64, 'base64').length > 2000);
     record('Flock Radio synthesizes multiple voices', radio.ok && audioOk && voices.size >= 3,
       `segments=${segments.length}, voices=${[...voices].join(', ')}, species=${radio.body.species}`);
+
+    const spokenQuestion = await fetch(`${BASE}/api/speak`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'How is this different from a cedar waxwing?' }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    const questionAudio = Buffer.from(await spokenQuestion.arrayBuffer());
+    const followUp = await jsonFetch(`/api/runs/${radioRun.id}/ask`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audioBase64: questionAudio.toString('base64'), audioMime: 'audio/mpeg' }),
+    });
+    const heard = normalize(followUp.body.question || '');
+    record('voice follow-up transcribes, answers, and speaks',
+      followUp.ok && followUp.body.answer?.length > 40 && followUp.body.audioBase64?.length > 1000 && heard.includes('waxwing'),
+      `heard="${followUp.body.question}", answerChars=${followUp.body.answer?.length}, audioBytes=${followUp.body.audioBase64 ? Buffer.from(followUp.body.audioBase64, 'base64').length : 0}`);
   }
 
   if (WITH_FLIGHT) {

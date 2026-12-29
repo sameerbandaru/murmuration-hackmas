@@ -28,8 +28,9 @@ Murmuration runs on two Fly Sprites with six live Sprites connectors and zero ra
 5. Open the **Proof** tab. Show six connectors connected and zero raw keys in the Sprite environment.
 6. Click **Hear yard briefing** on the landing page. Let Deepgram read the briefing built from Box notes and Pinecone memories.
 7. Press **Voice field note**, speak a bird description, and let Deepgram transcribe it, run the flock, and read the finished note aloud hands-free.
-8. Press **Hear the flock debate** to play Flock Radio, where Scout, Skeptic, Weaver, and the editor speak with four Deepgram voices from the dedicated voice Sprite.
-9. Toggle **Ugly sweater** in the top bar for the holiday mode.
+8. In the field note, ask a follow-up by voice, such as "How is this different from a cedar waxwing?" Deepgram transcribes the question, the editor answers from the note, and Deepgram speaks the reply.
+9. Press **Hear the flock debate** to play Flock Radio, where Scout, Skeptic, Weaver, and the editor speak with four Deepgram voices from the dedicated voice Sprite.
+10. Toggle **Ugly sweater** in the top bar for the holiday mode.
 
 ## Reply to the Deepgram judge post
 

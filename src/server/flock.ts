@@ -42,6 +42,10 @@ const responseSchema = z.object({
   })).catch([]),
 });
 
+const followUpSchema = z.object({
+  answer: z.string().catch(''),
+});
+
 const answerSchema = z.object({
   commonName: z.string().catch(''),
   scientificName: z.string().catch(''),
@@ -208,7 +212,7 @@ async function crossExamine(
 ): Promise<Trace[]> {
   const profile = AGENTS[agent];
   let hits: MemoryHit[] = [];
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       hits = await memory.search({
         query: `${run.question}\nFocus: ${profile.role}`,
@@ -219,7 +223,7 @@ async function crossExamine(
     } catch {
       // Fall through to the in-memory traces if indexing is still catching up.
     }
-    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 1200));
+    if (attempt < 1) await new Promise((resolve) => setTimeout(resolve, 1200));
   }
   let candidates = hits.map((hit) => hitToTrace(hit, run.id));
   if (candidates.length < 2) candidates = fallback;
@@ -419,6 +423,8 @@ export async function runFlock(
   guide: BirdGuide,
   options: { audioBase64?: string; audioMime?: string; imageBase64?: string; imageMime?: string } = {},
 ): Promise<void> {
+  const timing = (label: string) => console.log(`[flight ${run.id}] ${label} at ${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
+  const startedAt = Date.now();
   try {
     if (!memory.configured) {
       throw new Error('Pinecone is not connected. Add the Pinecone connector to this Sprite, then try again.');
@@ -450,6 +456,7 @@ export async function runFlock(
     run.sources = sources;
     run.stats.birdCandidates = sources.length;
     touch(run);
+    timing('field guide search done');
 
     status(run, 'recalling', 'Checking your past yard sightings in Pinecone and your Box journal.');
     const prior = await recallPriorMemory(run, memory);
@@ -464,40 +471,55 @@ export async function runFlock(
       boxJournal = '';
     }
     syncStats(run, memory);
+    timing('recall and Box journal done');
 
     status(run, 'flocking', 'Three agents are weighing field marks, lookalikes, and habitat.');
     const agentIds = Object.keys(AGENTS) as AgentId[];
     const settled = await Promise.allSettled(
       agentIds.map((agent) => investigate(run, agent, sources, prior, boxJournal))
     );
+    settled.forEach((result, index) => {
+      if (result.status === 'rejected') console.error(`investigator ${agentIds[index]} failed:`, result.reason);
+      else if (!result.value.length) console.error(`investigator ${agentIds[index]} returned no findings`);
+    });
     const firstRound = settled.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
     if (!firstRound.length) {
       const reason = settled.find((result) => result.status === 'rejected') as PromiseRejectedResult | undefined;
       throw new Error(`All investigators failed: ${reason?.reason instanceof Error ? reason.reason.message : 'model unavailable'}`);
     }
     for (const trace of firstRound) addTrace(run, trace);
+    timing('first round done');
 
     await memory.upsertTraces(firstRound, run.question);
     syncStats(run, memory);
+    timing('first round upserted');
     status(run, 'cross-examining', 'The flock is querying shared Pinecone memory and challenging its own identification.');
     await memory.waitForDocuments(firstRound.map((trace) => trace.id));
+    timing('first round indexed');
 
     const crossSettled = await Promise.allSettled(
       agentIds.map((agent) => crossExamine(run, agent, sources, memory, firstRound))
     );
+    crossSettled.forEach((result, index) => {
+      if (result.status === 'rejected') console.error(`cross-examiner ${agentIds[index]} failed:`, result.reason);
+      else if (!result.value.length) console.error(`cross-examiner ${agentIds[index]} returned no responses`);
+    });
     const secondRound = crossSettled.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
     for (const trace of secondRound) addTrace(run, trace);
+    timing('cross-examination done');
     if (secondRound.length) {
       await memory.upsertTraces(secondRound, run.question);
       await memory.waitForDocuments(secondRound.map((trace) => trace.id));
     }
     syncStats(run, memory);
+    timing('second round indexed');
 
     status(run, 'synthesizing', 'Reranking the flock’s traces and writing the field note.');
     const allFindings = [...firstRound, ...secondRound];
     let answer: Answer;
     try {
       answer = await synthesize(run, sources, allFindings, prior, memory, boxJournal);
+      timing('synthesis done');
     } catch (error) {
       console.error('synthesis failed:', error);
       publish(run.id, 'status', {
@@ -529,6 +551,7 @@ export async function runFlock(
     status(run, 'synthesizing', 'Archiving the field note, photo, and recording to Box.');
     const box = await archiveFieldNote(run, answer);
     if (box) run.box = box;
+    timing('Box archive done');
     run.status = 'done';
     touch(run);
     publish(run.id, 'answer', answer);
@@ -542,4 +565,33 @@ export async function runFlock(
   }
 }
 
-export { answerSchema };
+export function followUpPrompt(run: Run, question: string): string {
+  const answer = run.answer;
+  const id = answer?.identification;
+  const candidates = run.sources.map((source) => `[${source.id}] ${source.title}`).join('\n');
+  const points = answer?.points.map((point) => `- ${point.text}`).join('\n') || 'None.';
+  const dissent = answer?.disagreements.map((item) => `- ${item.text}`).join('\n') || 'None.';
+  const traces = traceDigest(
+    run.traces.filter((trace) => trace.agent !== 'system').slice(0, 8),
+    220,
+  );
+  return jsonOnly(`You are the editor of a flock of backyard-birding agents. The person already received this field note and is asking a follow-up question.
+The original field note: "${run.question}"
+Identified species: ${id?.commonName || 'unknown'} (${id?.scientificName || 'unknown'}), ${Math.round((answer?.confidence || 0) * 100)} percent confidence.
+Summary: ${answer?.summary || ''}
+Key points:
+${points}
+Kept disagreement:
+${dissent}
+Candidate species from the Pinecone field guide (use ONLY these; do not invent others):
+${candidates}
+Relevant flock traces:
+${traces || 'None.'}
+
+Follow-up question: "${question.slice(0, 500)}"
+
+Answer in 2 or 3 short sentences that can be read aloud. Ground every claim in the field note, traces, and candidate evidence. If the evidence cannot settle the question, say so and name what observation would. Do not invent facts or citations.
+Return JSON: {"answer":"2-3 spoken sentences"}`);
+}
+
+export { answerSchema, followUpSchema };

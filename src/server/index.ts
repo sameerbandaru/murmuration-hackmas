@@ -17,7 +17,7 @@ import {
 import { BirdGuide, geminiConfigured, loadCorpus, loadSpecies } from './birds.js';
 import { boxConfigured, listJournal, recentJournalNotes } from './box.js';
 import { DEMO_AUDIO_URL, DEMO_IMAGE_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
-import { runFlock } from './flock.js';
+import { followUpPrompt, followUpSchema, runFlock } from './flock.js';
 import { altModelName, generateJSON, jsonOnly, modelName } from './llm.js';
 import { PineconeMemory, pineconeMode } from './pinecone.js';
 import { createRun, getRun, listRuns, loadRuns, removeRun, subscribe, touch } from './runStore.js';
@@ -29,6 +29,7 @@ import {
   voiceSpriteConfigured,
   voiceSpriteHealth,
 } from './voice.js';
+import { buildYardSummary, noveltyForRun, yardSummaryForRun } from './yard.js';
 import type { Run } from '../shared/types.js';
 
 await loadRuns();
@@ -339,10 +340,16 @@ async function radioForRun(run: Run): Promise<any> {
     const scout = pick('scout');
     const skeptic = pick('skeptic', 'challenge') || pick('skeptic');
     const weaver = pick('weaver');
+    const novelty = noveltyForRun(yardSummaryForRun(listRuns(), run), run);
+    const yardLine = novelty?.isNew
+      ? 'A new bird for this yard.'
+      : novelty && novelty.count > 1
+        ? `Sighting number ${novelty.count} in this yard.`
+        : '';
     const segments = [
       {
         speaker: 'Editor', role: 'field note', voice: 'aura-2-thalia-en',
-        text: `${id?.commonName || 'Flock field note'}, ${Math.round(run.answer!.confidence * 100)} percent confidence.`,
+        text: `${id?.commonName || 'Flock field note'}, ${Math.round(run.answer!.confidence * 100)} percent confidence.${yardLine ? ` ${yardLine}` : ''}`,
       },
       scout && { speaker: 'Scout', role: 'field marks', voice: 'aura-2-orpheus-en', text: clipSpeech(`${scout.title}. ${scout.text}`, 190) },
       skeptic && { speaker: 'Skeptic', role: 'confusion species', voice: 'aura-2-asteria-en', text: clipSpeech(`${skeptic.title}. ${skeptic.text}`, 190) },
@@ -376,6 +383,53 @@ app.post('/api/runs/:id/radio', async (c) => {
   } catch (error) {
     return c.json({ error: error instanceof Error ? error.message : 'Flock radio failed' }, 500);
   }
+});
+
+const followUpRequestSchema = z.object({
+  question: z.string().max(600).optional(),
+  audioBase64: z.string().max(12_000_000).optional(),
+  audioMime: z.string().max(80).optional(),
+});
+
+app.post('/api/runs/:id/ask', async (c) => {
+  const run = getRun(c.req.param('id'));
+  if (!run) return c.json({ error: 'Run not found' }, 404);
+  if (!run.answer) return c.json({ error: 'Field note is not ready yet' }, 400);
+  const parsed = followUpRequestSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: 'Invalid question' }, 400);
+  try {
+    let question = parsed.data.question?.trim() || '';
+    if (!question && parsed.data.audioBase64) {
+      question = (await transcribeAudio(parsed.data.audioBase64, parsed.data.audioMime || 'audio/webm')).trim();
+    }
+    if (question.length < 2) return c.json({ error: 'No question was heard. Try again or type it.' }, 400);
+    const result = await generateJSON(followUpPrompt(run, question), followUpSchema);
+    const answer = result.answer.trim();
+    if (!answer) throw new Error('Model returned an empty follow-up answer');
+    let audioBase64: string | null = null;
+    let mime = 'audio/mpeg';
+    if (deepgramConfigured()) {
+      try {
+        const speech = await speakText(answer.slice(0, 650));
+        audioBase64 = speech.bytes.toString('base64');
+        mime = speech.contentType;
+      } catch {
+        // text answer still works when speech synthesis is unavailable
+      }
+    }
+    return c.json({ runId: run.id, question, answer, audioBase64, mime });
+  } catch (error) {
+    return c.json({ error: error instanceof Error ? error.message : 'Follow-up failed' }, 500);
+  }
+});
+
+app.get('/api/yard', (c) => {
+  const user = getSessionUser(c);
+  const summary = buildYardSummary(
+    listRuns(),
+    user ? { observerId: user.id, observerName: user.name } : {},
+  );
+  return c.json(summary);
 });
 
 app.get('/api/runs', (c) => c.json(listRuns()));

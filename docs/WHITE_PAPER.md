@@ -12,8 +12,8 @@ The design has four parts:
 
 1. **A multimodal field guide in Pinecone.** One index uses hosted hybrid search, combining BM25 full-text and `llama-text-embed-v2` embeddings with reciprocal rank fusion. A second index stores Gemini Embedding 2 vectors for species text, bird recordings, and reference photos. A shared reranker scores the top candidates. The app blends the rerank score with retrieval consensus so a species that leads every Pinecone signal is not dropped by one noisy rerank result.
 2. **A shared working memory in Pinecone.** Scout, Skeptic, and Weaver write atomic, source-linked traces to a memory index. They then query the same memory with hybrid semantic and full-text search and respond to another agent's trace. The editor preserves disagreements instead of forcing a single voice.
-3. **A personal yard.** Anonymous flights use the shared `yard` namespace. Signed-in WorkOS users get their own `yard-<user>` namespace. Earlier Box field notes are read back into new flights, so a new observation can build on the last one.
-4. **Voice on a second Sprite and archive in Box.** A dedicated `murmuration-voice` Sprite runs only Deepgram speech work and is reachable from the main Sprite through a service grant. It transcribes hands-free voice field notes, reads the finished field note aloud, voices a yard briefing built from Box notes and Pinecone memories, and compiles Flock Radio, a four-voice audio debate between Scout, Skeptic, Weaver, and the editor. Box stores the Markdown field note, species photo, and recording, and each uploaded file is downloaded back and checked with SHA-256.
+3. **A personal yard and almanac.** Anonymous flights use the shared `yard` namespace. Signed-in WorkOS users get their own `yard-<user>` namespace. Earlier Box field notes are read back into new flights, so a new observation can build on the last one. The yard almanac aggregates completed flights into a life list with first-seen dates and repeat visits. Each new field note marks whether the bird is new to the yard or the second, third, or later sighting, and Flock Radio announces the same milestone.
+4. **Voice on a second Sprite and archive in Box.** A dedicated `murmuration-voice` Sprite runs only Deepgram speech work and is reachable from the main Sprite through a service grant. It transcribes hands-free voice field notes, reads the finished field note aloud, voices a yard briefing built from Box notes and Pinecone memories, compiles Flock Radio, a four-voice audio debate between Scout, Skeptic, Weaver, and the editor, and powers voice follow-ups: the observer asks a question out loud, Deepgram transcribes it, the editor answers from the field note and traces, and Deepgram speaks the answer. Box stores the Markdown field note, species photo, and recording, and each uploaded file is downloaded back and checked with SHA-256.
 
 ## Connector boundaries
 
@@ -21,7 +21,7 @@ Every provider credential lives in a Fly Sprites connector. The Sprite process e
 
 ## Evaluation
 
-`scripts/verify_live.mjs` runs checks against the deployed Sprites and writes [VERIFICATION.md](VERIFICATION.md) and [verification.json](verification.json). The latest run passes 27 of 27 checks.
+`scripts/verify_live.mjs` runs checks against the deployed Sprites and writes [VERIFICATION.md](VERIFICATION.md) and [verification.json](verification.json). The latest run passes 29 of 29 checks.
 
 Retrieval benchmark results from that run:
 
@@ -34,13 +34,13 @@ Retrieval benchmark results from that run:
 
 The 12 written cases include eight common backyard birds and four additional species. Each recording and photo case uses a held reference asset from the corpus. Latency is about one to three seconds per search and about four to six seconds for a combined multimodal search.
 
-The demo flight in the same run identified Northern cardinal at 94% confidence in 89 seconds with 21 traces, 6 citations, 5 alternatives, 3 disagreements, and 3 Box files verified by SHA-256. Unit tests cover connector transport, archive output, source matching, identification helpers, JSON extraction, session signing and expiry, schema defaults, and retrieval ranking.
+The demo flight in the same run identified Northern cardinal at 93% confidence in 38 seconds with 21 traces, 2 citations, 3 alternatives, 2 disagreements, and 3 Box files verified by SHA-256. Disabling hidden reasoning for the structured agent calls was the largest latency win: the same prompts fell from 15 to 25 seconds per agent to 3 to 8 seconds, and the full flight fell from minutes to under 40 seconds. Unit tests cover connector transport, archive output, source matching, identification helpers, JSON extraction, reasoning-off requests, timeouts and fallbacks, session signing and expiry, schema defaults, yard almanac aggregation, follow-up prompts, and retrieval ranking.
 
 ## Limitations
 
 - The guide covers 50 common North American species, not every species.
 - Audio-only search uses Gemini Embedding 2 similarity and is weaker than text on arbitrary recordings. The signature demo combines text, audio, and photo signals.
-- Model latency varies, so flights take roughly 80 to 130 seconds. The landing page opens the latest completed field note instantly while a new flight runs.
+- Typical flights take 30 to 60 seconds. A slow model call falls back to the second model after 22 seconds, and the landing page opens the latest completed field note instantly while a new flight runs.
 - The Box journal folder is shared per Sprite even when a user signs in. Personal isolation applies to Pinecone yard memory.
 - Uploaded audio and images remain in the Sprite uploads folder until an operator removes them.
 - The field note is decision support for a person. It is not a substitute for expert review.

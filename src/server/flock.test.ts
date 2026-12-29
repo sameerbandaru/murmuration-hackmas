@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Source } from '../shared/types.js';
-import { answerSchema, buildIdentification, findSource, validSourceIds } from './flock.js';
+import type { Run, Source } from '../shared/types.js';
+import { answerSchema, buildIdentification, findSource, followUpPrompt, followUpSchema, validSourceIds } from './flock.js';
 
 const sources: Source[] = [
   {
@@ -59,6 +59,45 @@ describe('bird identification helpers', () => {
       image: '/birds/img/cedar_waxwing.jpg',
       reason: 'Also has a crest.',
     });
+  });
+});
+
+describe('follow-up questions', () => {
+  it('builds a follow-up prompt grounded in the field note and candidates', () => {
+    const run = {
+      id: 'run_1',
+      question: 'Bright red crested bird with a black mask.',
+      status: 'done',
+      createdAt: '2026-12-30T08:00:00.000Z',
+      updatedAt: '2026-12-30T08:00:00.000Z',
+      sources,
+      traces: [],
+      stats: { pineconeReads: 0, pineconeWrites: 0, recalledMemories: 0, agents: 3 },
+      answer: {
+        summary: 'Adult male Northern cardinal.',
+        points: [{ text: 'Red body and crest point to Northern cardinal.', citationIds: ['species_northern_cardinal'] }],
+        disagreements: [{ text: 'Cedar waxwing also has a crest.', traceIds: [] }],
+        confidence: 0.94,
+        citations: [],
+        identification: {
+          commonName: 'Northern cardinal',
+          scientificName: 'Cardinalis cardinalis',
+          confidence: 0.94,
+          alternatives: [],
+        },
+      },
+    } as Run;
+    const prompt = followUpPrompt(run, 'How is this different from a cedar waxwing?');
+    expect(prompt).toContain('How is this different from a cedar waxwing?');
+    expect(prompt).toContain('Northern cardinal');
+    expect(prompt).toContain('species_cedar_waxwing');
+    expect(prompt).toContain('Cedar waxwing also has a crest.');
+    expect(prompt).toContain('2-3 spoken sentences');
+  });
+
+  it('accepts a spoken answer and falls back to an empty string when missing', () => {
+    expect(followUpSchema.parse({ answer: 'The cardinal has a thick orange bill.' }).answer).toBe('The cardinal has a thick orange bill.');
+    expect(followUpSchema.parse({}).answer).toBe('');
   });
 });
 

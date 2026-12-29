@@ -84,6 +84,36 @@ interface DemoInfo {
   sources?: Source[];
 }
 
+interface YardSighting {
+  runId: string;
+  commonName: string;
+  scientificName: string;
+  createdAt: string;
+  confidence: number;
+  image?: string;
+}
+
+interface YardSpecies {
+  commonName: string;
+  scientificName: string;
+  image?: string;
+  count: number;
+  firstSeen: string;
+  lastSeen: string;
+  firstRunId: string;
+  latestRunId: string;
+  bestConfidence: number;
+}
+
+interface YardSummary {
+  scope: 'personal' | 'shared';
+  observerName?: string;
+  speciesCount: number;
+  sightings: number;
+  species: YardSpecies[];
+  timeline: YardSighting[];
+}
+
 const STATUS_COPY: Record<Run['status'], string> = {
   queued: 'Waking the Sprite',
   gathering: 'Searching the Pinecone field guide',
@@ -122,6 +152,19 @@ const PRESETS = [
 
 function formatTime(value: string): string {
   return new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatDate(value: string): string {
+  return new Date(value).toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+function ordinal(value: number): string {
+  const rem = value % 100;
+  if (rem >= 11 && rem <= 13) return `${value}th`;
+  if (value % 10 === 1) return `${value}st`;
+  if (value % 10 === 2) return `${value}nd`;
+  if (value % 10 === 3) return `${value}rd`;
+  return `${value}th`;
 }
 
 function fileToBase64(blob: Blob): Promise<{ base64: string; mime: string }> {
@@ -200,7 +243,7 @@ function RankChips({ candidate }: { candidate: BirdCandidate }) {
   );
 }
 
-function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean }) {
+function AnswerPanel({ run, autoSpeak = false, yard }: { run: Run; autoSpeak?: boolean; yard: YardSummary | null }) {
   const [speaking, setSpeaking] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const spokenRef = useRef(false);
@@ -208,6 +251,13 @@ function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean
   const [radioSegments, setRadioSegments] = useState<Array<{ speaker: string; role?: string; voice?: string; text: string; mime: string; audioBase64: string }>>([]);
   const [radioIndex, setRadioIndex] = useState(-1);
   const radioRef = useRef<HTMLAudioElement | null>(null);
+  const [followUp, setFollowUp] = useState('');
+  const [followUpBusy, setFollowUpBusy] = useState(false);
+  const [followUpRecording, setFollowUpRecording] = useState(false);
+  const [followUpAnswer, setFollowUpAnswer] = useState<{ question: string; answer: string; audioBase64?: string | null; mime?: string } | null>(null);
+  const followUpRecorder = useRef<MediaRecorder | null>(null);
+  const followUpChunks = useRef<Blob[]>([]);
+  const followUpAudio = useRef<HTMLAudioElement | null>(null);
 
   const speak = async () => {
     if (!run.answer || speaking) return;
@@ -243,7 +293,69 @@ function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean
     radioRef.current?.pause();
     setRadioSegments([]);
     setRadioIndex(-1);
+    followUpAudio.current?.pause();
+    setFollowUpAnswer(null);
+    setFollowUp('');
+    setFollowUpRecording(false);
   }, [run.id]);
+
+  const playFollowUpAudio = (data: { audioBase64?: string | null; mime?: string }) => {
+    if (!data.audioBase64) return;
+    followUpAudio.current?.pause();
+    const audio = new Audio(`data:${data.mime || 'audio/mpeg'};base64,${data.audioBase64}`);
+    followUpAudio.current = audio;
+    void audio.play().catch(() => null);
+  };
+
+  const askFollowUp = async (payload: { question?: string; audioBase64?: string; audioMime?: string }) => {
+    if (followUpBusy) return;
+    setFollowUpBusy(true);
+    try {
+      const response = await fetch(`/api/runs/${run.id}/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Follow-up failed');
+      setFollowUpAnswer({ question: data.question, answer: data.answer, audioBase64: data.audioBase64, mime: data.mime });
+      setFollowUp('');
+      playFollowUpAudio(data);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Follow-up failed');
+    } finally {
+      setFollowUpBusy(false);
+    }
+  };
+
+  const toggleFollowUpRecording = async () => {
+    if (followUpRecording) {
+      followUpRecorder.current?.stop();
+      setFollowUpRecording(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mr = new MediaRecorder(stream);
+      followUpChunks.current = [];
+      mr.ondataavailable = (event) => { if (event.data.size) followUpChunks.current.push(event.data); };
+      mr.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(followUpChunks.current, { type: mr.mimeType || 'audio/webm' });
+        try {
+          const { base64, mime } = await fileToBase64(blob);
+          await askFollowUp({ audioBase64: base64, audioMime: mime });
+        } catch {
+          alert('Could not read that voice question.');
+        }
+      };
+      followUpRecorder.current = mr;
+      mr.start();
+      setFollowUpRecording(true);
+    } catch {
+      alert('Microphone access is needed for a voice follow-up.');
+    }
+  };
 
   const playRadio = async () => {
     if (radioBusy) return;
@@ -305,6 +417,15 @@ function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean
   const answer: Answer = run.answer;
   const id = answer.identification;
   const primaryAudio = id?.audio?.[0];
+  const yardLabel = yard?.scope === 'personal' ? 'your yard' : 'the shared yard';
+  const earlierSightings = id && yard
+    ? yard.timeline
+      .filter((item) => item.commonName.toLowerCase() === id.commonName.toLowerCase() && item.createdAt <= run.createdAt)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    : [];
+  const novelty = earlierSightings.length
+    ? { count: earlierSightings.length, firstSeen: earlierSightings[0].createdAt }
+    : null;
 
   return (
     <div className="answer">
@@ -320,6 +441,11 @@ function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean
             <span className="species-kicker">Most likely identification</span>
             <h2>{id.commonName}</h2>
             <em>{id.scientificName}</em>
+            {novelty && (
+              <span className={`yard-novelty ${novelty.count === 1 ? 'new' : ''}`}>
+                <i /> {novelty.count === 1 ? `New to ${yardLabel}` : `${ordinal(novelty.count)} sighting in ${yardLabel}`} · first seen {formatDate(novelty.firstSeen)}
+              </span>
+            )}
             {primaryAudio && (
               <div className="species-audio">
                 <audio controls src={primaryAudio.url} preload="none" />
@@ -357,6 +483,46 @@ function AnswerPanel({ run, autoSpeak = false }: { run: Run; autoSpeak?: boolean
 
       <p className="answer-summary">{answer.summary}</p>
       <div className="confidence-track"><i style={{ width: `${answer.confidence * 100}%` }} /></div>
+
+      <div className="follow-up">
+        <div className="follow-up-head">
+          <h3><Mic size={14} /> Ask the flock a follow-up</h3>
+          <span>Type a question or ask by voice. Deepgram hears it and speaks the answer.</span>
+        </div>
+        <div className="follow-up-row">
+          <button
+            className={`follow-up-mic ${followUpRecording ? 'recording' : ''}`}
+            onClick={toggleFollowUpRecording}
+            disabled={followUpBusy}
+            title="Ask your follow-up out loud"
+          >
+            {followUpBusy ? <Loader2 className="spin" size={15} /> : followUpRecording ? <Square size={15} /> : <Mic size={15} />}
+            {followUpRecording ? 'Stop and ask' : 'Ask by voice'}
+          </button>
+          <input
+            value={followUp}
+            onChange={(event) => setFollowUp(event.target.value)}
+            onKeyDown={(event) => event.key === 'Enter' && followUp.trim() && askFollowUp({ question: followUp.trim() })}
+            placeholder="e.g. How is this different from a cedar waxwing?"
+            disabled={followUpBusy}
+          />
+          <button className="follow-up-send" onClick={() => followUp.trim() && askFollowUp({ question: followUp.trim() })} disabled={followUpBusy || !followUp.trim()}>
+            {followUpBusy ? <Loader2 className="spin" size={14} /> : 'Ask'}
+          </button>
+        </div>
+        {followUpAnswer && (
+          <div className="follow-up-answer">
+            <div className="follow-up-q"><span>You asked</span><p>{followUpAnswer.question}</p></div>
+            <div className="follow-up-a">
+              <span><Volume2 size={12} /> Flock answer</span>
+              <p>{followUpAnswer.answer}</p>
+              {followUpAnswer.audioBase64 && (
+                <button onClick={() => playFollowUpAudio(followUpAnswer)}><Volume2 size={12} /> Replay</button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="answer-points">
         {answer.points.map((point, index) => (
@@ -466,6 +632,7 @@ export default function App() {
   const [briefingBusy, setBriefingBusy] = useState(false);
   const [sweater, setSweater] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
+  const [yard, setYard] = useState<YardSummary | null>(null);
   const events = useRef<EventSource | null>(null);
   const briefingAudio = useRef<HTMLAudioElement | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -492,6 +659,14 @@ export default function App() {
     }).catch(() => null);
     return () => events.current?.close();
   }, []);
+
+  const doneRunId = run?.status === 'done' ? run.id : '';
+  useEffect(() => {
+    fetch('/api/yard')
+      .then((response) => response.ok ? response.json() : null)
+      .then(setYard)
+      .catch(() => null);
+  }, [authUser?.id, doneRunId]);
 
   useEffect(() => {
     if (!isActive(run)) return;
@@ -907,7 +1082,7 @@ export default function App() {
                   {busy ? <Loader2 className="spin" size={18} /> : <Zap size={18} />}
                   Release the flock <ArrowRight size={17} />
                 </button>
-                <span>3 agents · 2 models · 5 connectors</span>
+                <span>3 agents · 2 Sprites · 6 connectors</span>
               </div>
             </div>
 
@@ -922,6 +1097,30 @@ export default function App() {
               </button>
               {briefing && <p className="briefing-text">“{briefing.text}”</p>}
             </div>
+
+            {yard && yard.sightings > 0 && (
+              <div className="yard-almanac">
+                <div className="yard-head">
+                  <div>
+                    <span className="eyebrow"><Sparkles size={12} /> {yard.scope === 'personal' ? `${yard.observerName ? `${yard.observerName}'s` : 'Your'} yard almanac` : 'Shared yard almanac'}</span>
+                    <strong>{yard.speciesCount} {yard.speciesCount === 1 ? 'species' : 'species'} remembered</strong>
+                    <p>First sightings and repeat visits stay with the flock across Box notes and Pinecone yard memory.</p>
+                  </div>
+                  <span className="yard-count">{yard.sightings}<small>{yard.sightings === 1 ? 'sighting' : 'sightings'}</small></span>
+                </div>
+                <div className="yard-species">
+                  {yard.species.slice(0, 5).map((item) => (
+                    <button key={item.commonName} onClick={() => loadRun(item.latestRunId)} title={`Open the latest ${item.commonName} flight`}>
+                      {item.image ? <img src={item.image} alt="" /> : <span className="yard-dot" />}
+                      <span>
+                        <strong>{item.commonName}</strong>
+                        <small>{item.count} {item.count === 1 ? 'sighting' : 'sightings'} · first {formatDate(item.firstSeen)}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {runs.length > 0 && (
               <div className="recent">
@@ -1172,7 +1371,7 @@ export default function App() {
             </section>
 
             <aside className="panel answer-panel">
-              <AnswerPanel run={run} autoSpeak={autoSpeak} />
+              <AnswerPanel run={run} autoSpeak={autoSpeak} yard={yard} />
             </aside>
           </div>
         </main>
