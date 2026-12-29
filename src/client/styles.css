@@ -571,3 +571,7 @@ footer { min-height: 48px; padding: 14px clamp(20px, 3.5vw, 58px); border-top: 1
 .proof-list div { display: flex; gap: 10px; font-size: 12px; border-bottom: 1px solid var(--line); padding: 4px 0; }
 .proof-list dt { color: var(--muted); min-width: 130px; }
 .proof-list dd { margin: 0; word-break: break-word; }
+
+.demo-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.demo-card button.demo-secondary { color: var(--muted); }
+.demo-card button.demo-secondary:hover { color: var(--lime); }

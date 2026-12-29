@@ -823,9 +823,19 @@ export default function App() {
                 {demo.imageUrl && <img src={demo.imageUrl} alt="Northern cardinal" className="demo-photo" />}
                 {demo.audioUrl && <audio controls src={demo.audioUrl} preload="none" className="demo-audio" />}
                 <p>{demo.speciesCount || 50} North American species · Wikipedia field guide · Gemini multimodal text/audio/photo vectors · Pinecone hybrid search</p>
-                <button onClick={() => startRun(true)} disabled={busy}>
-                  Fly the demo <ArrowRight size={16} />
-                </button>
+                <div className="demo-actions">
+                  <button onClick={() => startRun(true)} disabled={busy}>
+                    Fly the demo <ArrowRight size={16} />
+                  </button>
+                  {runs.some((item) => item.status === 'done' && item.answer) && (
+                    <button className="demo-secondary" onClick={() => {
+                      const latest = runs.find((item) => item.status === 'done' && item.answer);
+                      if (latest) void loadRun(latest.id);
+                    }}>
+                      Open latest field note
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
