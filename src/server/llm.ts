@@ -94,13 +94,14 @@ async function openAIJson(prompt: string, model = OPENAI_MODEL): Promise<unknown
     body: JSON.stringify({
       model,
       temperature: 0.35,
+      max_tokens: Number(process.env.OPENAI_MAX_TOKENS || 2200),
       ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
       messages: [
         { role: 'system', content: 'Return only valid JSON. Do not wrap it in markdown.' },
         { role: 'user', content: prompt },
       ],
     }),
-    signal: AbortSignal.timeout(90_000),
+    signal: AbortSignal.timeout(45_000),
   });
 
   let response = await request(true);
@@ -143,7 +144,7 @@ export async function generateJSON<T>(prompt: string, schema: ZodType<T>, option
 
   let lastError: unknown;
   for (const provider of providers) {
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const raw = await provider.call();
         return schema.parse(raw);
@@ -152,8 +153,8 @@ export async function generateJSON<T>(prompt: string, schema: ZodType<T>, option
         const status = error instanceof ModelError ? error.status : undefined;
         const retryable = status === undefined || status === 429 || status >= 500;
         if (!retryable) break;
-        if (attempt < 2) {
-          const wait = status === 429 ? 1800 : status === 503 ? 1400 * (attempt + 1) : 800;
+        if (attempt === 0) {
+          const wait = status === 429 ? 1500 : status === 503 ? 1200 : 600;
           await new Promise((resolve) => setTimeout(resolve, wait));
         }
       }

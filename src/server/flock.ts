@@ -13,53 +13,53 @@ import type {
 import { AGENTS } from '../shared/types.js';
 import type { BirdGuide } from './birds.js';
 import { archiveFieldNote, recentJournalNotes } from './box.js';
-import { altModelName, generateJSON, jsonOnly } from './llm.js';
+import { generateJSON, jsonOnly } from './llm.js';
 import type { PineconeMemory } from './pinecone.js';
 import { publish, touch } from './runStore.js';
 
 const findingSchema = z.object({
-  title: z.string().min(3).max(140),
-  text: z.string().min(20).max(1400),
-  kind: z.enum(['evidence', 'inference']),
-  confidence: z.number().min(0).max(1),
-  sourceIds: z.array(z.string()).default([]),
-  tags: z.array(z.string()).max(5).default([]),
+  title: z.string().catch('Finding'),
+  text: z.string().catch('The model did not return a usable finding.'),
+  kind: z.enum(['evidence', 'inference', 'challenge']).catch('inference'),
+  confidence: z.coerce.number().min(0).max(1).catch(0.6),
+  sourceIds: z.array(z.string()).catch([]),
+  tags: z.array(z.string()).catch([]),
 });
 
 const findingsSchema = z.object({
-  findings: z.array(findingSchema).min(1).max(4),
+  findings: z.array(findingSchema).catch([]),
 });
 
 const responseSchema = z.object({
   responses: z.array(z.object({
-    parentId: z.string(),
-    title: z.string().min(3).max(140),
-    text: z.string().min(20).max(1400),
-    kind: z.enum(['challenge', 'evidence', 'inference']),
-    confidence: z.number().min(0).max(1),
-    sourceIds: z.array(z.string()).default([]),
-    tags: z.array(z.string()).max(5).default([]),
-  })).min(1).max(3),
+    parentId: z.string().catch(''),
+    title: z.string().catch('Response'),
+    text: z.string().catch('The model did not return a usable response.'),
+    kind: z.enum(['challenge', 'evidence', 'inference']).catch('inference'),
+    confidence: z.coerce.number().min(0).max(1).catch(0.6),
+    sourceIds: z.array(z.string()).catch([]),
+    tags: z.array(z.string()).catch([]),
+  })).catch([]),
 });
 
 const answerSchema = z.object({
-  commonName: z.string().min(2).max(160),
-  scientificName: z.string().max(200).default(''),
-  confidence: z.number().min(0).max(1).default(0.65),
-  summary: z.string().min(20).max(2400),
+  commonName: z.string().catch(''),
+  scientificName: z.string().catch(''),
+  confidence: z.coerce.number().min(0).max(1).catch(0.65),
+  summary: z.string().catch(''),
   points: z.array(z.object({
-    text: z.string().min(8).max(800),
-    citationIds: z.array(z.string()).default([]),
-  })).min(1).max(6),
+    text: z.string().catch(''),
+    citationIds: z.array(z.string()).catch([]),
+  })).catch([]),
   alternatives: z.array(z.object({
-    commonName: z.string().min(2).max(160),
-    reason: z.string().min(4).max(500),
-  })).max(5).default([]),
+    commonName: z.string().catch(''),
+    reason: z.string().catch(''),
+  })).catch([]),
   disagreements: z.array(z.object({
-    text: z.string().min(4).max(650),
-    traceIds: z.array(z.string()).default([]),
-  })).max(5).default([]),
-  memoryNote: z.string().max(500).optional(),
+    text: z.string().catch(''),
+    traceIds: z.array(z.string()).catch([]),
+  })).catch([]),
+  memoryNote: z.string().optional().catch(undefined),
 });
 
 const now = () => new Date().toISOString();
@@ -83,13 +83,13 @@ function sourceDigest(sources: Source[]): string {
     const audio = source.audio?.length
       ? `\nField recordings: ${source.audio.map((a) => `${a.title || a.url} (${a.credit || 'unknown recordist'}, ${a.license || 'see source'})`).join('; ')}`
       : '';
-    return `[${source.id}] ${source.title}${source.url ? ` (${source.url})` : ''}${rankText ? ` — retrieval: ${rankText}` : ''}${audio}\n${source.text.slice(0, 1500)}`;
+    return `[${source.id}] ${source.title}${source.url ? ` (${source.url})` : ''}${rankText ? ` — retrieval: ${rankText}` : ''}${audio}\n${source.text.slice(0, 700)}`;
   }).join('\n\n---\n\n');
 }
 
-function traceDigest(traces: Trace[]): string {
+function traceDigest(traces: Trace[], maxText = 420): string {
   return traces.map((trace) =>
-    `[${trace.id}] ${trace.agent}/${trace.kind} confidence=${trace.confidence.toFixed(2)} sources=${trace.sourceIds.join(',') || 'none'}\n${trace.title}: ${trace.text}`
+    `[${trace.id}] ${trace.agent}/${trace.kind} confidence=${trace.confidence.toFixed(2)} sources=${trace.sourceIds.join(',') || 'none'}\n${trace.title}: ${trace.text.slice(0, maxText)}`
   ).join('\n\n');
 }
 
@@ -172,10 +172,10 @@ Pinecone retrieved these candidate species from a curated North American bird fi
 ${sourceDigest(sources)}
 
 Relevant memories from earlier flights in this yard:
-${prior.length ? traceDigest(prior) : 'No earlier memories yet.'}
+${prior.length ? traceDigest(prior.slice(0, 3), 300) : 'No earlier memories yet.'}
 
 Earlier field notes archived in this yard's Box journal:
-${boxJournal || 'No earlier Box field notes yet.'}
+${boxJournal ? boxJournal.slice(0, 700) : 'No earlier Box field notes yet.'}
 
 Your lens: ${lens[agent]}
 
@@ -183,8 +183,7 @@ Produce exactly 3 atomic findings. Each finding must be specific, grounded in th
 Return JSON in this shape:
 {"findings":[{"title":"short title","text":"one or two precise sentences","kind":"evidence|inference","confidence":0.0,"sourceIds":["species_..."],"tags":["short tag"]}]}`);
 
-  // the skeptic runs on a different model to bring an independent view to the debate
-  const result = await generateJSON(prompt, findingsSchema, { model: agent === 'skeptic' ? altModelName() : undefined });
+  const result = await generateJSON(prompt, findingsSchema);
   return result.findings.map((finding) => ({
     id: `tr_${nanoid(10)}`,
     runId: run.id,
@@ -224,7 +223,7 @@ async function crossExamine(
   }
   let candidates = hits.map((hit) => hitToTrace(hit, run.id));
   if (candidates.length < 2) candidates = fallback;
-  const other = candidates.filter((trace) => trace.agent !== agent).slice(0, 8);
+  const other = candidates.filter((trace) => trace.agent !== agent).slice(0, 6);
   if (!other.length) return [];
 
   const prompt = jsonOnly(`You are ${profile.name}, cross-examining the flock's shared Pinecone memory during a bird identification.
@@ -232,7 +231,7 @@ Your specialty: ${profile.role}
 The person's field note: "${run.question}"
 
 These traces were retrieved from Pinecone with hybrid semantic + full-text search:
-${traceDigest(other)}
+${traceDigest(other, 360)}
 
 Candidate species still on the table:
 ${sources.map((source) => `[${source.id}] ${source.title}`).join('\n')}
@@ -241,7 +240,7 @@ Respond to 1 or 2 traces from OTHER agents. Challenge an unsupported identificat
 Return JSON:
 {"responses":[{"parentId":"trace id","title":"short title","text":"precise response","kind":"challenge|evidence|inference","confidence":0.0,"sourceIds":["species_..."],"tags":["short tag"]}]}`);
 
-  const result = await generateJSON(prompt, responseSchema, { model: agent === 'skeptic' ? altModelName() : undefined });
+  const result = await generateJSON(prompt, responseSchema);
   const validParents = new Set(other.map((trace) => trace.id));
   return result.responses
     .filter((response) => validParents.has(response.parentId))
@@ -335,19 +334,22 @@ Candidate species retrieved from Pinecone (use ONLY these species; do not invent
 ${sources.map((source) => `[${source.id}] ${source.title}${source.ranks?.rerank ? ` (rerank #${source.ranks.rerank})` : ''}`).join('\n')}
 
 Most relevant flock traces (reranked):
-${traceDigest(ranked)}
+${traceDigest(ranked.slice(0, 8), 500)}
 
 Earlier memories recalled for this flight:
-${prior.length ? traceDigest(prior) : 'None.'}
+${prior.length ? traceDigest(prior.slice(0, 3), 300) : 'None.'}
 
 Earlier field notes archived in this yard's Box journal:
-${boxJournal || 'None.'}
+${boxJournal ? boxJournal.slice(0, 700) : 'None.'}
 
 Pick the most likely candidate species and explain the identification. Preserve real disagreement instead of forcing consensus. Do not invent facts or citations. Cite source IDs in citationIds. Mention earlier memory only if it genuinely changes or reinforces the identification.
 Return JSON:
 {"commonName":"candidate common name exactly as listed","scientificName":"scientific name","confidence":0.0,"summary":"2-4 sentence identification","points":[{"text":"key field mark or reasoning","citationIds":["species_..."]}],"alternatives":[{"commonName":"another candidate","reason":"why it is less likely or still possible"}],"disagreements":[{"text":"unresolved tension","traceIds":["tr_..."]}],"memoryNote":"optional note about what earlier flights contributed"}`);
 
   const result = await generateJSON(prompt, answerSchema);
+  if (!result.summary.trim() || !result.commonName.trim() || result.points.length === 0) {
+    throw new Error('Model returned an incomplete field note');
+  }
   const chosen = findSource(result.commonName, result.scientificName, sources) || sources[0];
   const citedSourceIds = new Set<string>();
   for (const point of result.points) {
@@ -456,8 +458,8 @@ export async function runFlock(
     }
     let boxJournal = '';
     try {
-      const notes = await recentJournalNotes(3);
-      boxJournal = notes.map((note) => `[${note.name} | ${note.createdAt.slice(0, 10)}]\n${note.text}`).join('\n\n---\n\n');
+      const notes = await recentJournalNotes(2);
+      boxJournal = notes.map((note) => `[${note.name} | ${note.createdAt.slice(0, 10)}]\n${note.text.slice(0, 700)}`).join('\n\n---\n\n');
     } catch {
       boxJournal = '';
     }
