@@ -32,7 +32,7 @@ Pinecone is both the **field guide** and the **flock's shared memory**—and the
 4. **Remember** — each finding is written to Pinecone with source IDs, confidence, agent, run, and parent metadata.
 5. **Cross-examine** — each agent queries shared Pinecone memory and challenges another agent's trace.
 6. **Synthesize** — Pinecone reranks the traces; the final field note has a species card, recording, citations, confidence, alternatives, and unresolved disagreement. Deepgram can read it aloud.
-7. **Archive** — the field note (Markdown), species photo, and recording are saved to Box in `Murmuration Yard Journal`; links appear in the field note. Earlier Box notes are also read back into the next flight, and the **Box journal** tab lists the archive.
+7. **Archive and verify** — the field note (Markdown), species photo, and recording are saved to Box in `Murmuration Yard Journal`. Each file is downloaded back through the Box connector and checked with SHA-256, and the field note confirms the species name and citation titles are present. Earlier Box notes are also read back into the next flight, and the **Box journal** tab lists the archive.
 
 ## Architecture
 

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Answer, BoxArchive, Run } from '../shared/types.js';
@@ -70,6 +71,22 @@ async function uploadFile(folderId: string, name: string, bytes: Buffer, mime: s
   const data = JSON.parse(text);
   const entry = data.entries?.[0] || data;
   return { id: String(entry.id), name: entry.name || name, url: `https://app.box.com/file/${entry.id}` };
+}
+
+function sha256(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+async function verifyUpload(fileId: string, bytes: Buffer): Promise<{ sha256: string; verified: boolean }> {
+  const expected = sha256(bytes);
+  try {
+    const response = await fetch(`${BOX_GATEWAY}/2.0/files/${fileId}/content`, { signal: AbortSignal.timeout(30_000) });
+    if (!response.ok) return { sha256: expected, verified: false };
+    const downloaded = Buffer.from(await response.arrayBuffer());
+    return { sha256: expected, verified: sha256(downloaded) === expected };
+  } catch {
+    return { sha256: expected, verified: false };
+  }
 }
 
 function localPublicFile(publicPath: string | undefined): string | null {
@@ -239,22 +256,32 @@ export async function archiveFieldNote(run: Run, answer: Answer): Promise<BoxArc
     const baseName = id ? `${slug(id.commonName)}-${stamp}` : `flight-${run.id}`;
     const files: BoxArchive['files'] = [];
 
+    const noteBytes = Buffer.from(fieldNoteMarkdown(run, answer), 'utf8');
     const noteName = `Field Note - ${id ? id.commonName : 'Flock'} - ${stamp}.md`;
-    const note = await uploadFile(folder.id, noteName, Buffer.from(fieldNoteMarkdown(run, answer), 'utf8'), 'text/markdown');
-    files.push({ ...note, type: 'note' });
+    const note = await uploadFile(folder.id, noteName, noteBytes, 'text/markdown');
+    const noteCheck = await verifyUpload(note.id, noteBytes);
+    const noteText = noteBytes.toString('utf8');
+    const citationTitlesPresent = answer.citations.every((citation) => noteText.includes(citation.title));
+    const speciesPresent = !id || noteText.toLowerCase().includes(id.commonName.toLowerCase());
+    const noteVerified = noteCheck.verified && citationTitlesPresent && speciesPresent;
+    files.push({ ...note, type: 'note', sha256: noteCheck.sha256, verified: noteVerified });
 
     const imagePath = localPublicFile(id?.image);
     if (imagePath) {
       const ext = path.extname(imagePath) || '.jpg';
-      const photo = await uploadFile(folder.id, `${baseName}-photo${ext}`, readFileSync(imagePath), ext === '.png' ? 'image/png' : 'image/jpeg');
-      files.push({ ...photo, type: 'photo' });
+      const photoBytes = readFileSync(imagePath);
+      const photo = await uploadFile(folder.id, `${baseName}-photo${ext}`, photoBytes, ext === '.png' ? 'image/png' : 'image/jpeg');
+      const photoCheck = await verifyUpload(photo.id, photoBytes);
+      files.push({ ...photo, type: 'photo', sha256: photoCheck.sha256, verified: photoCheck.verified });
     }
 
     const audioPath = localPublicFile(id?.audio?.[0]?.url || run.audioUrl);
     if (audioPath) {
       const ext = path.extname(audioPath) || '.mp3';
-      const audio = await uploadFile(folder.id, `${baseName}-recording${ext}`, readFileSync(audioPath), ext === '.wav' ? 'audio/wav' : 'audio/mpeg');
-      files.push({ ...audio, type: 'audio' });
+      const audioBytes = readFileSync(audioPath);
+      const audio = await uploadFile(folder.id, `${baseName}-recording${ext}`, audioBytes, ext === '.wav' ? 'audio/wav' : 'audio/mpeg');
+      const audioCheck = await verifyUpload(audio.id, audioBytes);
+      files.push({ ...audio, type: 'audio', sha256: audioCheck.sha256, verified: audioCheck.verified });
     }
 
     notesCache = null;
@@ -262,6 +289,8 @@ export async function archiveFieldNote(run: Run, answer: Answer): Promise<BoxArc
       folderId: folder.id,
       folderName: folder.name,
       folderUrl: `https://app.box.com/folder/${folder.id}`,
+      verified: files.length > 0 && files.every((file) => file.verified === true),
+      noteSha256: noteCheck.sha256,
       files,
     };
   } catch (error) {

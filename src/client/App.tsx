@@ -297,13 +297,18 @@ function AnswerPanel({ run }: { run: Run }) {
       {run.box && (
         <div className="box-archive">
           <h3><Upload size={14} /> Archived to Box</h3>
+          {run.box.verified && (
+            <span className="verified-badge" title={run.box.noteSha256 ? `SHA-256 ${run.box.noteSha256}` : undefined}>
+              <Check size={11} /> Verified in Box{run.box.noteSha256 ? ` · sha256 ${run.box.noteSha256.slice(0, 12)}…` : ''}
+            </span>
+          )}
           <a href={run.box.folderUrl} target="_blank" rel="noreferrer" className="box-folder">
             {run.box.folderName} <ExternalLink size={11} />
           </a>
           <div className="box-files">
             {run.box.files.map((file) => (
               <a key={file.id} href={file.url} target="_blank" rel="noreferrer">
-                {file.type === 'note' ? 'Field note' : file.type === 'photo' ? 'Photo' : 'Recording'} · {file.name} <ExternalLink size={10} />
+                {file.verified ? '✓ ' : ''}{file.type === 'note' ? 'Field note' : file.type === 'photo' ? 'Photo' : 'Recording'} · {file.name} <ExternalLink size={10} />
               </a>
             ))}
           </div>

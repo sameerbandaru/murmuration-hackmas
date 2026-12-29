@@ -115,7 +115,9 @@ export interface BoxArchive {
   folderId: string;
   folderName: string;
   folderUrl: string;
-  files: Array<{ id: string; name: string; url: string; type: 'note' | 'photo' | 'audio' }>;
+  verified: boolean;
+  noteSha256?: string;
+  files: Array<{ id: string; name: string; url: string; type: 'note' | 'photo' | 'audio'; sha256?: string; verified?: boolean }>;
 }
 
 export interface Run {
