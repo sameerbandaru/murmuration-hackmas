@@ -88,34 +88,43 @@ async function openAIJson(prompt: string, model = OPENAI_MODEL): Promise<unknown
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (key) headers.Authorization = `Bearer ${key}`;
 
-  const request = (jsonMode: boolean) => fetch(`${base}/chat/completions`, {
+  const reasoningEffort = process.env.OPENAI_REASONING_EFFORT ?? 'none';
+  const request = (jsonMode: boolean, includeReasoning = true) => fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
       model,
       temperature: 0.35,
-      max_tokens: Number(process.env.OPENAI_MAX_TOKENS || 2200),
+      max_tokens: Number(process.env.OPENAI_MAX_TOKENS || 2400),
+      // hidden reasoning turns a 5 second birding call into a 25 second one; keep it off by default
+      ...(includeReasoning && reasoningEffort && reasoningEffort !== 'off' ? { reasoning_effort: reasoningEffort } : {}),
       ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
       messages: [
         { role: 'system', content: 'Return only valid JSON. Do not wrap it in markdown.' },
         { role: 'user', content: prompt },
       ],
     }),
-    signal: AbortSignal.timeout(45_000),
+    // a stuck call should hand off to the fallback model quickly instead of stalling a flight
+    signal: AbortSignal.timeout(Number(process.env.OPENAI_TIMEOUT_MS || 22_000)),
   });
 
   let response = await request(true);
   if (!response.ok && (response.status === 400 || response.status === 422)) {
-    // Some OpenAI-compatible providers reject response_format; retry without it.
-    response = await request(false);
+    // Some OpenAI-compatible providers reject response_format or reasoning_effort; retry without both.
+    response = await request(false, false);
   }
   if (!response.ok) {
     const body = await response.text();
     throw new ModelError(`OpenAI-compatible(${model}) ${response.status}: ${body.slice(0, 300)}`, response.status);
   }
   const data = await response.json() as any;
-  const text = data.choices?.[0]?.message?.content || '';
-  if (!text) throw new ModelError('Model returned an empty response');
+  const choice = data.choices?.[0];
+  const text = choice?.message?.content || '';
+  if (!text) {
+    const reasoning = choice?.message?.reasoning_content || choice?.message?.reasoning || '';
+    console.error(`empty model response model=${model} finish=${choice?.finish_reason || 'unknown'} reasoningChars=${String(reasoning).length}`);
+    throw new ModelError(`Model returned an empty response (finish=${choice?.finish_reason || 'unknown'})`);
+  }
   return extractJson(text);
 }
 
@@ -151,7 +160,8 @@ export async function generateJSON<T>(prompt: string, schema: ZodType<T>, option
       } catch (error) {
         lastError = error;
         const status = error instanceof ModelError ? error.status : undefined;
-        const retryable = status === undefined || status === 429 || status >= 500;
+        // only rate limits and server errors deserve a same-model retry; timeouts and empty replies move on quickly
+        const retryable = status === 429 || (status !== undefined && status >= 500);
         if (!retryable) break;
         if (attempt === 0) {
           const wait = status === 429 ? 1500 : status === 503 ? 1200 : 600;

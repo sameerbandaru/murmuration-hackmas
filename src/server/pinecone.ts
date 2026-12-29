@@ -86,7 +86,7 @@ export class PineconeMemory {
     return `${host}${path}`;
   }
 
-  private async request<T>(url: string, init: RequestInit = {}): Promise<T> {
+  private async request<T>(url: string, init: RequestInit = {}, timeoutMs = 45_000): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set('Content-Type', 'application/json');
     headers.set('X-Pinecone-Api-Version', API_VERSION);
@@ -96,7 +96,7 @@ export class PineconeMemory {
     const response = await fetch(url, {
       ...init,
       headers,
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
       const body = await response.text();
@@ -218,7 +218,7 @@ export class PineconeMemory {
         const result = await this.request<any>(url, {
           method: 'POST',
           body: JSON.stringify({ ids, include_fields: ['title'] }),
-        });
+        }, 10_000);
         const documents = result.documents || result.data || {};
         const found = Array.isArray(documents) ? documents.length : Object.keys(documents).length;
         if (found >= ids.length) return;
@@ -231,7 +231,8 @@ export class PineconeMemory {
 
   async searchRaw(indexName: string, namespace: string, body: Record<string, unknown>): Promise<any> {
     const url = this.dataUrl(indexName, `/namespaces/${encodeURIComponent(namespace)}/documents/search`);
-    return this.request<any>(url, { method: 'POST', body: JSON.stringify(body) });
+    // retrieval should fall back to in-memory traces quickly if the gateway stalls
+    return this.request<any>(url, { method: 'POST', body: JSON.stringify(body) }, 12_000);
   }
 
   async search(options: {
@@ -286,7 +287,7 @@ export class PineconeMemory {
         return_documents: false,
         rank_fields: ['text'],
       }),
-    });
+    }, 12_000);
     return (result.data || []).map((item: any) => ({
       id: item.document?.id || docs[item.index]?.id,
       score: item.score,

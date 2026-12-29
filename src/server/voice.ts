@@ -108,11 +108,17 @@ export async function synthesizeRadio(segments: RadioSegmentInput[]): Promise<Ra
 
 export async function voiceSpriteHealth(): Promise<{ configured: boolean; url?: string; ok?: boolean; role?: string; sprite?: string }> {
   if (!VOICE_SPRITE_URL) return { configured: false };
-  try {
-    const response = await fetch(`${VOICE_SPRITE_URL}/health`, { signal: AbortSignal.timeout(2500) });
-    const data = await response.json().catch(() => ({}));
-    return { configured: true, url: VOICE_SPRITE_URL, ok: response.ok && data.ok === true, role: data.role, sprite: data.sprite };
-  } catch {
-    return { configured: true, url: VOICE_SPRITE_URL, ok: false };
+  // a paused voice Sprite can take several seconds to wake before it answers
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(`${VOICE_SPRITE_URL}/health`, { signal: AbortSignal.timeout(9000) });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.ok === true) {
+        return { configured: true, url: VOICE_SPRITE_URL, ok: true, role: data.role, sprite: data.sprite };
+      }
+    } catch {
+      // retry once while the voice Sprite resumes
+    }
   }
+  return { configured: true, url: VOICE_SPRITE_URL, ok: false };
 }

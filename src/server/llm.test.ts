@@ -47,7 +47,8 @@ describe('OpenAI-compatible model calls', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const body = JSON.parse(String(fetchMock.mock.calls[0][1].body));
     expect(body.response_format).toEqual({ type: 'json_object' });
-    expect(body.max_tokens).toBe(2200);
+    expect(body.max_tokens).toBe(2400);
+    expect(body.reasoning_effort).toBe('none');
   });
 
   it('retries without JSON mode when a provider rejects response_format', async () => {
@@ -61,6 +62,7 @@ describe('OpenAI-compatible model calls', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const retryBody = JSON.parse(String(fetchMock.mock.calls[1][1].body));
     expect(retryBody.response_format).toBeUndefined();
+    expect(retryBody.reasoning_effort).toBeUndefined();
   });
 
   it('falls back to the alternate model when the primary model keeps failing', async () => {
@@ -77,5 +79,25 @@ describe('OpenAI-compatible model calls', () => {
     expect(result).toEqual({ ok: true });
     expect(models[0]).toBe(models[1]);
     expect(models[2]).not.toBe(models[0]);
+  });
+
+  it('hands a timed-out primary call to the alternate model without retrying the hung request', async () => {
+    stubOpenAI();
+    const models: string[] = [];
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      models.push(body.model);
+      if (models.length === 1) {
+        const error = new Error('The operation was aborted due to timeout');
+        error.name = 'TimeoutError';
+        throw error;
+      }
+      return completion('{"ok":true}');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await generateJSON('say ok', z.object({ ok: z.boolean() }));
+    expect(result).toEqual({ ok: true });
+    expect(models).toHaveLength(2);
+    expect(models[1]).not.toBe(models[0]);
   });
 });
