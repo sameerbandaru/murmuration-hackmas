@@ -24,7 +24,7 @@ Murmuration runs on two Fly Sprites with six live Sprites connectors and zero ra
 1. Open the landing page. Point out the signature demo with the cardinal description, photo, and recording.
 2. Click **Fly the demo**. While it runs, show the three agent cards and the Pinecone read and write counters.
 3. Open **Pinecone memory and field guide**. Search a bird and show the per-signal ranks: BM25, hosted semantic, Gemini text, audio vector, photo vector, and rerank.
-4. Open the completed field note. Show the species card, recording credit, confidence, alternatives, kept disagreement, and the **Archived to Box** block with the verified SHA-256 badge.
+4. Open the completed field note. Show the species card, recording credit, confidence, alternatives, kept disagreement, and the **Archived to Box** block with the verified SHA-256 badge. The note appears while Box archival is still finishing, then the verified archive block fills in.
 5. Open the **Proof** tab. Show six connectors connected and zero raw keys in the Sprite environment.
 6. Click **Hear yard briefing** on the landing page. Let Deepgram read the briefing built from Box notes and Pinecone memories.
 7. Press **Voice field note**, speak a bird description, and let Deepgram transcribe it, run the flock, and read the finished note aloud hands-free.

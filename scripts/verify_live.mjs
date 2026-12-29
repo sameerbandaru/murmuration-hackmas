@@ -279,10 +279,16 @@ async function main() {
       boxFiles: final?.box?.files?.length ?? 0,
       boxNoteSha256: final?.box?.noteSha256 || null,
       watchlistHit: final?.answer?.watchlistHit || null,
+      answerAt: final?.answerAt || null,
+      doneAt: final?.doneAt || null,
+      archiveLagSeconds: final?.answerAt && final?.doneAt
+        ? Math.round((new Date(final.doneAt).getTime() - new Date(final.answerAt).getTime()) / 100) / 10
+        : null,
       stats: final?.stats || null,
     };
     results.flight = flight;
     record('demo flight completes', flight.status === 'done', `${flight.seconds}s, species=${flight.species}, confidence=${flight.confidence}`);
+    record('field note streams before Box archive completes', flight.status === 'done' && !!flight.answerAt && !!flight.doneAt && flight.archiveLagSeconds > 0, `answerAt=${flight.answerAt}, doneAt=${flight.doneAt}, lag=${flight.archiveLagSeconds}s`);
     record('demo flight identifies Northern cardinal', normalize(flight.species) === 'northern cardinal', String(flight.species));
     record('demo flight archives verified Box files', flight.boxVerified && flight.boxFiles >= 3, `files=${flight.boxFiles}, sha256=${flight.boxNoteSha256?.slice(0, 16)}`);
     record('demo flight flags watchlist target', normalize(flight.watchlistHit) === 'northern cardinal', `watchlistHit=${flight.watchlistHit}`);

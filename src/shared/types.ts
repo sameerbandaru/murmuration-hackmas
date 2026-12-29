@@ -7,6 +7,7 @@ export type RunStatus =
   | 'flocking'
   | 'cross-examining'
   | 'synthesizing'
+  | 'archiving'
   | 'done'
   | 'error';
 
@@ -130,6 +131,8 @@ export interface Run {
   sources: Source[];
   traces: Trace[];
   answer?: Answer;
+  answerAt?: string;
+  doneAt?: string;
   stats: RunStats;
   error?: string;
   audioUrl?: string;

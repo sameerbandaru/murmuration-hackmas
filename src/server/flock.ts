@@ -533,6 +533,12 @@ export async function runFlock(
       answer = fallbackAnswer(run, sources, allFindings, prior);
     }
     answer.watchlistHit = watchlistHit(answer.identification?.commonName, run.watchlist);
+    run.answer = answer;
+    run.answerAt = now();
+    // publish the field note before archival so the observer can read it while Box catches up
+    status(run, 'archiving', 'Field note ready. Archiving the note, photo, and recording to Box.');
+    publish(run.id, 'answer', answer);
+
     const usedSourceIds = [...new Set(answer.citations.map((citation) => citation.id))];
     const synthesisTrace: Trace = {
       id: `tr_${nanoid(10)}`,
@@ -550,15 +556,14 @@ export async function runFlock(
     addTrace(run, synthesisTrace);
     await memory.upsertTraces([synthesisTrace], run.question);
     syncStats(run, memory);
+    timing('synthesis trace indexed');
 
-    run.answer = answer;
-    status(run, 'synthesizing', 'Archiving the field note, photo, and recording to Box.');
     const box = await archiveFieldNote(run, answer);
     if (box) run.box = box;
     timing('Box archive done');
     run.status = 'done';
+    run.doneAt = now();
     touch(run);
-    publish(run.id, 'answer', answer);
     publish(run.id, 'status', { status: 'done', message: 'The flock has landed.', stats: run.stats });
   } catch (error) {
     run.status = 'error';

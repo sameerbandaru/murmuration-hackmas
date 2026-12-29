@@ -334,6 +334,11 @@ a { color: inherit; }
 .dissent p { color: #b7a39a; font-size: 11px; line-height: 1.65; margin: 7px 0 0; }
 .memory-note { display: flex; gap: 10px; margin-top: 20px; color: var(--blue); }
 .memory-note p { color: #94a9b4; font-size: 11px; line-height: 1.6; margin: 0; }
+.archiving-note {
+  display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 12px;
+  border: 1px dashed rgba(128, 207, 255, 0.35); border-radius: 10px;
+  background: rgba(128, 207, 255, 0.05); color: var(--blue); font-size: 11.5px;
+}
 .citations { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 20px; }
 .citations h3 { color: var(--muted); }
 .citation { display: flex; align-items: flex-start; gap: 8px; color: #718078; margin-top: 10px; }
@@ -638,6 +643,7 @@ footer { min-height: 48px; padding: 14px clamp(20px, 3.5vw, 58px); border-top: 1
 .app-shell.ugly-sweater .briefing-box,
 .app-shell.ugly-sweater .yard-almanac,
 .app-shell.ugly-sweater .watchlist-box,
+.app-shell.ugly-sweater .archiving-note,
 .app-shell.ugly-sweater .follow-up {
   border: 2px dashed rgba(255, 216, 77, 0.55);
   background-color: rgba(77, 15, 25, 0.92);

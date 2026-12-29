@@ -130,6 +130,7 @@ const STATUS_COPY: Record<Run['status'], string> = {
   flocking: 'Three agents are weighing the evidence',
   'cross-examining': 'The flock is challenging its own ID',
   synthesizing: 'Reranking traces and writing the field note',
+  archiving: 'Field note ready, archiving to Box',
   done: 'The flock has landed',
   error: 'The flight hit turbulence',
 };
@@ -587,6 +588,13 @@ function AnswerPanel({ run, autoSpeak = false, yard }: { run: Run; autoSpeak?: b
 
       {answer.memoryNote && (
         <div className="memory-note"><Brain size={16} /><p>{answer.memoryNote}</p></div>
+      )}
+
+      {run.status === 'archiving' && (
+        <div className="archiving-note">
+          <Loader2 className="spin" size={14} />
+          <span>Field note ready. Archiving the note, photo, and recording to Box…</span>
+        </div>
       )}
 
       {run.box && (
