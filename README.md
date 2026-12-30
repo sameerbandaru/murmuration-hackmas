@@ -83,17 +83,17 @@ Fly Sprite · Hono server · persistent run history
 | **Fly.io Sprites** | Two Sprites: the main Sprite runs the Hono API and static app on port 8080 with durable disk history, and `murmuration-voice` runs only Deepgram speech work behind a service grant. Every provider call goes through a Sprite connector, and the process environment holds zero raw provider keys. | `/api/proof`, `scripts/verify_live.mjs`, Proof tab |
 | **Pinecone** | Two field-guide indexes plus one memory index. `murmuration-birds` runs hosted hybrid search with BM25, `llama-text-embed-v2`, and RRF. `murmuration-field` stores Gemini Embedding 2 vectors for 50 species texts, 93 recordings, and 49 photos. `murmuration` stores flock traces and yard memories. `bge-reranker-v2-m3` reranks candidates and traces. | `/api/birds/search`, Pinecone memory and field guide tab, retrieval benchmark in [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 | **Gemini Embedding 2** | Produces 768-d text, audio, and photo vectors through a Custom API connector so all three modalities share one search space. | `POST /api/birds/search` with `query`, `audioBase64`, and `imageBase64` |
-| **Deepgram** | Nova-3 transcribes voice notes. Aura-2 reads the field note aloud, voices the yard briefing, and performs a four-voice Flock Radio debate. All Deepgram calls run on the dedicated `murmuration-voice` Sprite, reached through a service grant. | `POST /api/transcribe`, `POST /api/speak`, `POST /api/briefing`, `POST /api/runs/:id/radio` |
+| **Deepgram** | Nova-3 transcribes voice field notes and voice follow-up questions. Aura-2 reads the field note and answers aloud, voices the daily almanac briefing, and performs a four-voice Flock Radio debate. All Deepgram calls run on the dedicated `murmuration-voice` Sprite, reached through a service grant. | `POST /api/transcribe`, `POST /api/speak`, `POST /api/briefing`, `POST /api/runs/:id/radio`, `POST /api/runs/:id/ask` |
 | **Box** | Archives every field note, species photo, and recording to `Murmuration Yard Journal`, downloads each file back for SHA-256 verification, reads earlier notes into new flights, and powers the Box journal tab. | Box archive block with verified badge, `GET /api/box/journal` |
 | **OpenGateway** | OpenAI-compatible LLM connector running DeepSeek v4.1 Flash for agents and synthesis, with Amazon Ergo 1.0 as a fallback model. Hidden reasoning is disabled for structured agent calls so each round returns in seconds, and each call hands off after a 22 second timeout. | `/api/health` model fields, flight log |
-| **WorkOS** | AuthKit hosted sign-in with PKCE, state validation, and a signed session cookie. Signed-in observers are written into field notes and get a personal Pinecone yard namespace. | Sign in with WorkOS in the top bar, `GET /api/auth/me`, `POST /api/auth/logout` |
+| **WorkOS** | AuthKit hosted sign-in with PKCE, state validation, and a signed session cookie. Signed-in observers are written into field notes and get a personal Pinecone yard namespace, personal almanac, and personal watchlist. | Sign in with WorkOS in the top bar, `GET /api/auth/me`, `POST /api/auth/logout` |
 
 ## Limits and honest notes
 
 - The field guide covers 50 common North American species. It is not a complete continental list.
 - Audio-only matching is weaker than text matching on arbitrary recordings. The signature demo combines a written description with a real recording and photo, and audio is one signal among several.
 - Typical flights take 30 to 60 seconds: three agents run two rounds and the editor writes the final note. A stalled model call falls back to the second model after 22 seconds. The landing page also opens the latest completed field note instantly.
-- Sign-in is optional. Signed-in WorkOS users get a personal Pinecone yard namespace, while anonymous flights share the default yard. The Box journal folder is shared per Sprite.
+- Sign-in is optional. Signed-in WorkOS users get a personal Pinecone yard namespace, personal almanac, and personal watchlist, while anonymous flights share the default yard and watchlist. The Box journal folder is shared per Sprite.
 - Model output can still be wrong. The field note shows confidence, alternatives, citations, and preserved disagreement so a person can check the call.
 - The corpus uses Wikipedia extracts and Wikimedia Commons recordings with attribution stored in metadata. Rebuilding the corpus requires a Gemini API key and ffmpeg.
 
@@ -109,8 +109,9 @@ Fly Sprite · Hono server · persistent run history
 
 - It answers the Pinecone judge's own example directly: bird Wikipedia text, Gemini Embedding 2 audio and photo vectors, parallel agents, shared Pinecone memory, and preserved disagreement.
 - It makes Pinecone retrieval inspectable: every candidate shows BM25, hosted semantic, Gemini text, audio, photo, and rerank ranks in the UI.
-- It closes the loop across every connector: Pinecone retrieves and remembers, Deepgram listens and speaks, Box archives and feeds notes back, OpenGateway runs the flock, and Gemini embeds three modalities.
-- It ships evidence: 16 unit tests, a rerunnable live verification script, 21 passing live checks, measured retrieval accuracy, and SHA-256 verification of archived Box files.
+- It turns the flock into a personal yard agent: yard almanac with first sightings and repeat visitors, watchlist target flags, daily spoken almanac briefing, voice follow-ups, Flock Radio, and shareable field notes with rich previews.
+- It closes the loop across every connector: Pinecone retrieves and remembers, Deepgram listens and speaks on its own Sprite, Box archives and feeds notes back, OpenGateway runs the flock, Gemini embeds three modalities, and WorkOS gives each observer a personal yard.
+- It ships evidence: 59 unit tests, 34 passing live checks, a golden-flight evaluation suite at 5/5 with 100% citation coverage and 37.8s average flight time, measured retrieval accuracy, and SHA-256 verification of archived Box files.
 
 ## Bird corpus
 
