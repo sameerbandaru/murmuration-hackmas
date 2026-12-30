@@ -655,6 +655,10 @@ app.use('/assets/*', serveStatic({ root: './dist/client' }));
 app.use('/birds/*', serveStatic({ root: './dist/client' }));
 app.get('/manifest.webmanifest', serveStatic({ path: './dist/client/manifest.webmanifest' }));
 app.get('/favicon.svg', serveStatic({ path: './dist/client/favicon.svg' }));
+app.get('/sw.js', serveStatic({ path: './dist/client/sw.js' }));
+app.get('/icon-192.png', serveStatic({ path: './dist/client/icon-192.png' }));
+app.get('/icon-512.png', serveStatic({ path: './dist/client/icon-512.png' }));
+app.get('/apple-touch-icon.png', serveStatic({ path: './dist/client/apple-touch-icon.png' }));
 
 const CLIENT_INDEX = path.join(process.cwd(), 'dist/client/index.html');
 app.get('/f/:id', (c) => {

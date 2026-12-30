@@ -47,9 +47,12 @@ async function main() {
   const manifestResponse = await fetch(`${BASE}/manifest.webmanifest`, { signal: AbortSignal.timeout(30_000) });
   const manifest = await manifestResponse.json().catch(() => ({}));
   const iconResponse = await fetch(`${BASE}/favicon.svg`, { signal: AbortSignal.timeout(30_000) });
-  record('installable manifest and icon are served',
-    manifestResponse.ok && manifest.short_name === 'Murmuration' && iconResponse.ok && (manifest.icons || []).length >= 1,
-    `name=${manifest.name}, icons=${manifest.icons?.length || 0}, iconStatus=${iconResponse.status}`);
+  const pngIconResponse = await fetch(`${BASE}/icon-512.png`, { signal: AbortSignal.timeout(30_000) });
+  const serviceWorkerResponse = await fetch(`${BASE}/sw.js`, { signal: AbortSignal.timeout(30_000) });
+  record('installable manifest, icons, and offline shell are served',
+    manifestResponse.ok && manifest.short_name === 'Murmuration' && iconResponse.ok && pngIconResponse.ok &&
+      serviceWorkerResponse.ok && (manifest.icons || []).length >= 4,
+    `name=${manifest.name}, icons=${manifest.icons?.length || 0}, iconStatus=${iconResponse.status}, pngStatus=${pngIconResponse.status}, swStatus=${serviceWorkerResponse.status}`);
 
   const proof = await jsonFetch('/api/proof');
   record('proof endpoint', proof.ok && proof.body.ok === true, `generatedAt=${proof.body.generatedAt}`);
