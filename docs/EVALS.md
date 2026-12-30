@@ -1,6 +1,6 @@
 # Golden-flight evaluation
 
-Generated **2026-12-29T23:34:05.624Z** against https://murmuration-cak42.sprites.app. Commit `aec5f11`.
+Generated **2026-12-30T00:04:59.044Z** against https://murmuration-cak42.sprites.app. Commit `fe43011`.
 
 Five fixed birding cases are scored on identification, citation coverage, disagreement quality, Box verification, and latency. Run with `--live` to create fresh flights, or without it to score the latest existing runs that match the golden prompts.
 
@@ -12,8 +12,8 @@ Five fixed birding cases are scored on identification, citation coverage, disagr
 | Identification accuracy | 100% |
 | Point citation coverage | 100% |
 | Disagreement quality score | 100% |
-| Average flight time | 40.8s |
-| Slowest flight | 51s |
+| Average flight time | 37.8s |
+| Slowest flight | 43s |
 | Cases with all three agents | 5/5 |
 | Cases with Box archive verified | 5/5 |
 
@@ -21,11 +21,11 @@ Five fixed birding cases are scored on identification, citation coverage, disagr
 
 | Case | Expected | Predicted | Correct | Citation coverage | Disagreement score | Traces | Agents | Alternatives | Box | Time |
 | --- | --- | --- | :---: | ---: | ---: | ---: | ---: | ---: | :---: | ---: |
-| Northern cardinal, multimodal demo | Northern cardinal | Northern cardinal | yes | 3/3 (100%) | 100% | 21 | 3/3 | 3 | verified | 51s |
-| Black-capped chickadee, text | Black-capped chickadee | Black-capped chickadee | yes | 5/5 (100%) | 100% | 21 | 3/3 | 3 | verified | 35s |
-| Blue jay, text | Blue jay | Blue jay | yes | 5/5 (100%) | 100% | 21 | 3/3 | 5 | verified | 41s |
-| Chipping sparrow, text | Chipping sparrow | Chipping sparrow | yes | 3/3 (100%) | 100% | 21 | 3/3 | 3 | verified | 37s |
-| American goldfinch, text | American goldfinch | American goldfinch | yes | 4/4 (100%) | 100% | 22 | 3/3 | 3 | verified | 40s |
+| Northern cardinal, multimodal demo | Northern cardinal | Northern cardinal | yes | 4/4 (100%) | 100% | 21 | 3/3 | 2 | verified | 43s |
+| Black-capped chickadee, text | Black-capped chickadee | Black-capped chickadee | yes | 3/3 (100%) | 100% | 21 | 3/3 | 2 | verified | 37s |
+| Blue jay, text | Blue jay | Blue jay | yes | 3/3 (100%) | 100% | 21 | 3/3 | 5 | verified | 33s |
+| Chipping sparrow, text | Chipping sparrow | Chipping sparrow | yes | 3/3 (100%) | 100% | 21 | 3/3 | 2 | verified | 36s |
+| American goldfinch, text | American goldfinch | American goldfinch | yes | 3/3 (100%) | 100% | 21 | 3/3 | 5 | verified | 40s |
 
 ## Metric definitions
 
@@ -39,6 +39,7 @@ Five fixed birding cases are scored on identification, citation coverage, disagr
 
 | Run at | Commit | Passed | Accuracy | Citation coverage | Disagreement | Avg time |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 2026-12-30T00:04:59.044Z | `fe43011` | 5/5 | 100% | 100% | 100% | 37.8s |
 | 2026-12-29T23:34:05.624Z | `aec5f11` | 5/5 | 100% | 100% | 100% | 40.8s |
 
 ## Reproduce

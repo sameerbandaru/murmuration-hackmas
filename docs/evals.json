@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-29T23:34:05.624Z",
-  "commit": "aec5f11",
+  "at": "2026-12-30T00:04:59.044Z",
+  "commit": "fe43011",
   "baseUrl": "https://murmuration-cak42.sprites.app",
   "mode": "live",
   "summary": {
@@ -9,8 +9,8 @@
     "accuracy": 1,
     "citationCoverage": 1,
     "disagreementScore": 1,
-    "avgSeconds": 40.8,
-    "maxSeconds": 51,
+    "avgSeconds": 37.8,
+    "maxSeconds": 43,
     "allAgentsCases": 5,
     "boxVerifiedCases": 5
   },
@@ -23,8 +23,8 @@
       "correct": true,
       "confidence": 0.93,
       "citationCoverage": 1,
-      "citedPoints": 3,
-      "points": 3,
+      "citedPoints": 4,
+      "points": 4,
       "citations": 4,
       "identifiesSpeciesCitation": true,
       "disagreementScore": 1,
@@ -38,11 +38,11 @@
         "scout"
       ],
       "allAgents": true,
-      "alternatives": 3,
+      "alternatives": 2,
       "boxVerified": true,
       "passed": true,
-      "seconds": 51,
-      "runId": "run_AYJquFO55c"
+      "seconds": 43,
+      "runId": "run_vxmZZG5KRK"
     },
     {
       "id": "chickadee-text",
@@ -50,16 +50,16 @@
       "expected": "Black-capped chickadee",
       "predicted": "Black-capped chickadee",
       "correct": true,
-      "confidence": 0.9,
+      "confidence": 0.93,
       "citationCoverage": 1,
-      "citedPoints": 5,
-      "points": 5,
-      "citations": 3,
+      "citedPoints": 3,
+      "points": 3,
+      "citations": 5,
       "identifiesSpeciesCitation": true,
       "disagreementScore": 1,
-      "challengeTraces": 4,
-      "disagreements": 3,
-      "validDisagreements": 3,
+      "challengeTraces": 5,
+      "disagreements": 2,
+      "validDisagreements": 2,
       "traces": 21,
       "agents": [
         "scout",
@@ -67,11 +67,11 @@
         "skeptic"
       ],
       "allAgents": true,
-      "alternatives": 3,
+      "alternatives": 2,
       "boxVerified": true,
       "passed": true,
-      "seconds": 35,
-      "runId": "run_sIZ3IrdNi8"
+      "seconds": 37,
+      "runId": "run_CRtSirwMam"
     },
     {
       "id": "blue-jay-text",
@@ -79,28 +79,28 @@
       "expected": "Blue jay",
       "predicted": "Blue jay",
       "correct": true,
-      "confidence": 0.93,
+      "confidence": 0.95,
       "citationCoverage": 1,
-      "citedPoints": 5,
-      "points": 5,
+      "citedPoints": 3,
+      "points": 3,
       "citations": 3,
       "identifiesSpeciesCitation": true,
       "disagreementScore": 1,
-      "challengeTraces": 4,
-      "disagreements": 2,
-      "validDisagreements": 2,
+      "challengeTraces": 6,
+      "disagreements": 1,
+      "validDisagreements": 1,
       "traces": 21,
       "agents": [
-        "weaver",
         "scout",
+        "weaver",
         "skeptic"
       ],
       "allAgents": true,
       "alternatives": 5,
       "boxVerified": true,
       "passed": true,
-      "seconds": 41,
-      "runId": "run_j9E8gVKTco"
+      "seconds": 33,
+      "runId": "run_FEps0Jy_ji"
     },
     {
       "id": "chipping-sparrow-text",
@@ -108,16 +108,16 @@
       "expected": "Chipping sparrow",
       "predicted": "Chipping sparrow",
       "correct": true,
-      "confidence": 0.86,
+      "confidence": 0.82,
       "citationCoverage": 1,
       "citedPoints": 3,
       "points": 3,
-      "citations": 3,
+      "citations": 4,
       "identifiesSpeciesCitation": true,
       "disagreementScore": 1,
       "challengeTraces": 5,
-      "disagreements": 2,
-      "validDisagreements": 2,
+      "disagreements": 3,
+      "validDisagreements": 3,
       "traces": 21,
       "agents": [
         "weaver",
@@ -125,11 +125,11 @@
         "skeptic"
       ],
       "allAgents": true,
-      "alternatives": 3,
+      "alternatives": 2,
       "boxVerified": true,
       "passed": true,
-      "seconds": 37,
-      "runId": "run_I3aJDvGous"
+      "seconds": 36,
+      "runId": "run_1iLxU9K4ax"
     },
     {
       "id": "goldfinch-text",
@@ -137,28 +137,28 @@
       "expected": "American goldfinch",
       "predicted": "American goldfinch",
       "correct": true,
-      "confidence": 0.93,
+      "confidence": 0.9,
       "citationCoverage": 1,
-      "citedPoints": 4,
-      "points": 4,
-      "citations": 4,
+      "citedPoints": 3,
+      "points": 3,
+      "citations": 3,
       "identifiesSpeciesCitation": true,
       "disagreementScore": 1,
       "challengeTraces": 5,
-      "disagreements": 2,
-      "validDisagreements": 2,
-      "traces": 22,
+      "disagreements": 3,
+      "validDisagreements": 3,
+      "traces": 21,
       "agents": [
-        "scout",
+        "skeptic",
         "weaver",
-        "skeptic"
+        "scout"
       ],
       "allAgents": true,
-      "alternatives": 3,
+      "alternatives": 5,
       "boxVerified": true,
       "passed": true,
       "seconds": 40,
-      "runId": "run_QZlkXQcjRO"
+      "runId": "run_u5mn2dl-FE"
     }
   ]
 }
