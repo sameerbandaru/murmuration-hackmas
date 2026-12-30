@@ -26,7 +26,7 @@ Murmuration runs on two Fly Sprites with six live Sprites connectors and zero ra
 3. Open **Pinecone memory and field guide**. Search a bird and show the per-signal ranks: BM25, hosted semantic, Gemini text, audio vector, photo vector, and rerank.
 4. Open the completed field note. Show the species card, recording credit, confidence, alternatives, kept disagreement, and the **Archived to Box** block with the verified SHA-256 badge. The note appears while Box archival is still finishing, then the verified archive block fills in.
 5. Open the **Proof** tab. Show six connectors connected and zero raw keys in the Sprite environment.
-6. Click **Hear yard briefing** on the landing page. Let Deepgram read the briefing built from Box notes and Pinecone memories.
+6. Click **Hear today's briefing** on the landing page. Let Deepgram read the daily almanac briefing: first sightings, repeat visitors, watchlist hits, Box notes, and Pinecone memories, with highlight chips beside the transcript.
 7. Press **Voice field note**, speak a bird description, and let Deepgram transcribe it, run the flock, and read the finished note aloud hands-free.
 8. In the field note, ask a follow-up by voice, such as "How is this different from a cedar waxwing?" Deepgram transcribes the question, the editor answers from the note, and Deepgram speaks the reply.
 9. Press **Hear the flock debate** to play Flock Radio, where Scout, Skeptic, Weaver, and the editor speak with four Deepgram voices from the dedicated voice Sprite.

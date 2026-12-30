@@ -179,9 +179,49 @@ async function main() {
   const entries = journal.body.entries || [];
   record('Box journal lists archived files', journal.ok && entries.length >= 3, `entries=${entries.length}, folder=${journal.body.folderName}`);
 
+  const watchBefore = await jsonFetch('/api/watchlist');
+  const originalWatchKeys = watchBefore.body.keys || [];
+  const probe = (watchBefore.body.available || []).find((item) => !originalWatchKeys.includes(item.key));
+  let watchApiOk = false;
+  if (probe) {
+    const added = await jsonFetch('/api/watchlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speciesKey: probe.key, watched: true }),
+    });
+    const removed = await jsonFetch('/api/watchlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speciesKey: probe.key, watched: false }),
+    });
+    watchApiOk = added.body.keys?.includes(probe.key) && !removed.body.keys?.includes(probe.key);
+  }
+  record('yard watchlist adds and removes target species',
+    watchBefore.ok && !!probe && watchApiOk,
+    `scope=${watchBefore.body.scope}, probe=${probe?.name}, targets=${originalWatchKeys.length}`);
+
+  const cardinalKey = 'northern_cardinal';
+  const cardinalWasWatched = originalWatchKeys.includes(cardinalKey);
+  if (!cardinalWasWatched) {
+    await jsonFetch('/api/watchlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speciesKey: cardinalKey, watched: true }),
+    });
+  }
+
   const briefing = await jsonFetch('/api/briefing', { method: 'POST' });
+  const almanac = briefing.body.almanac || {};
   record('yard briefing uses Box and Pinecone', briefing.ok && briefing.body.text?.length > 40 && briefing.body.audioBase64?.length > 1000,
     `boxNotes=${briefing.body.sources?.boxNotes}, memories=${briefing.body.sources?.memories}, audioBytes=${briefing.body.audioBase64 ? Buffer.from(briefing.body.audioBase64, 'base64').length : 0}`);
+  record('daily briefing calls out first sightings, repeat visitors, and watchlist hits',
+    briefing.ok && (almanac.firstSightings?.length || 0) >= 1 && (almanac.repeatVisitors?.length || 0) >= 1 &&
+      (almanac.watchlistTargets || []).includes('Northern cardinal') &&
+      (almanac.watchlistHits || []).some((item) => normalize(item.commonName) === 'northern cardinal'),
+    `first=${almanac.firstSightings?.[0]?.commonName}, repeat=${almanac.repeatVisitors?.[0]?.commonName} x${almanac.repeatVisitors?.[0]?.count}, targets=${(almanac.watchlistTargets || []).join(', ')}, hits=${(almanac.watchlistHits || []).map((item) => item.commonName).join(', ')}`);
+  if (!WITH_FLIGHT && !cardinalWasWatched) {
+    await jsonFetch('/api/watchlist', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speciesKey: cardinalKey, watched: false }),
+    });
+  }
 
   const runsList = await jsonFetch('/api/runs');
   const yard = await jsonFetch('/api/yard');
@@ -221,34 +261,6 @@ async function main() {
     record('voice follow-up transcribes, answers, and speaks',
       followUp.ok && followUp.body.answer?.length > 40 && followUp.body.audioBase64?.length > 1000 && heard.includes('waxwing'),
       `heard="${followUp.body.question}", answerChars=${followUp.body.answer?.length}, audioBytes=${followUp.body.audioBase64 ? Buffer.from(followUp.body.audioBase64, 'base64').length : 0}`);
-  }
-
-  const watchBefore = await jsonFetch('/api/watchlist');
-  const originalWatchKeys = watchBefore.body.keys || [];
-  const probe = (watchBefore.body.available || []).find((item) => !originalWatchKeys.includes(item.key));
-  let watchApiOk = false;
-  if (probe) {
-    const added = await jsonFetch('/api/watchlist', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ speciesKey: probe.key, watched: true }),
-    });
-    const removed = await jsonFetch('/api/watchlist', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ speciesKey: probe.key, watched: false }),
-    });
-    watchApiOk = added.body.keys?.includes(probe.key) && !removed.body.keys?.includes(probe.key);
-  }
-  record('yard watchlist adds and removes target species',
-    watchBefore.ok && !!probe && watchApiOk,
-    `scope=${watchBefore.body.scope}, probe=${probe?.name}, targets=${originalWatchKeys.length}`);
-
-  const cardinalKey = 'northern_cardinal';
-  const cardinalWasWatched = originalWatchKeys.includes(cardinalKey);
-  if (WITH_FLIGHT && !cardinalWasWatched) {
-    await jsonFetch('/api/watchlist', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ speciesKey: cardinalKey, watched: true }),
-    });
   }
 
   if (WITH_FLIGHT) {
@@ -332,6 +344,8 @@ async function main() {
     lines.push(`- Species: ${f.species} at ${f.confidence !== null ? Math.round(f.confidence * 100) + '%' : 'n/a'} confidence`);
     lines.push(`- Traces: ${f.traces}, citations: ${f.citations}, alternatives: ${f.alternatives}, disagreements: ${f.disagreements}`);
     lines.push(`- Box archive verified: ${f.boxVerified}, files: ${f.boxFiles}, note SHA-256: ${f.boxNoteSha256}`);
+    lines.push(`- Watchlist hit: ${f.watchlistHit || 'none'}`);
+    lines.push(`- Streaming: field note published ${f.archiveLagSeconds}s before Box archive completed (${f.answerAt} -> ${f.doneAt})`);
     lines.push(`- Stats: ${JSON.stringify(f.stats)}`);
     lines.push('');
   }

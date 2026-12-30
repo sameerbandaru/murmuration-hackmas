@@ -15,6 +15,7 @@ import {
   workosConfigured,
 } from './auth.js';
 import { BirdGuide, geminiConfigured, loadCorpus, loadSpecies } from './birds.js';
+import { briefingDateLabel, briefingPrompt, buildBriefingHighlights } from './briefing.js';
 import { boxConfigured, listJournal, recentJournalNotes } from './box.js';
 import { DEMO_AUDIO_URL, DEMO_IMAGE_URL, DEMO_QUESTION, DEMO_SOURCES } from './demo.js';
 import { followUpPrompt, followUpSchema, runFlock } from './flock.js';
@@ -46,6 +47,7 @@ app.use('*', async (c, next) => {
 });
 const memory = new PineconeMemory();
 const guide = new BirdGuide(memory);
+const watchlistStore = new WatchlistStore();
 const PORT = Number(process.env.PORT || 8080);
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
@@ -192,6 +194,17 @@ const briefingSchema = z.object({
 
 app.post('/api/briefing', async (c) => {
   try {
+    const user = getSessionUser(c);
+    const scopeKey = watchlistScopeKey(user);
+    const summary = buildYardSummary(
+      listRuns(),
+      user ? { observerId: user.id, observerName: user.name } : {},
+    );
+    const species = loadSpecies();
+    const targetNames = watchlistStore.keys(scopeKey)
+      .map((key) => species.find((item) => item.key === key)?.name)
+      .filter((name): name is string => !!name);
+    const highlights = buildBriefingHighlights(summary, targetNames);
     const notes = await recentJournalNotes(4);
     let memories: Array<{ title: string; text: string }> = [];
     const briefingMemory = requestMemory(c);
@@ -206,22 +219,13 @@ app.post('/api/briefing', async (c) => {
         memories = [];
       }
     }
-    if (!notes.length && !memories.length) {
+    if (!notes.length && !memories.length && !summary.sightings) {
       return c.json({ error: 'No yard journal or Pinecone memories yet. Complete a flight first.' }, 400);
     }
     const boxDigest = notes.map((note) => `[Box: ${note.name}]\n${note.text.slice(0, 900)}`).join('\n\n---\n\n') || 'None.';
     const memoryDigest = memories.map((item) => `[Pinecone memory: ${item.title}]\n${item.text}`).join('\n\n---\n\n') || 'None.';
-    const prompt = jsonOnly(`You are the voice of a personal backyard-birding flock giving a short spoken yard briefing.
-Use only the Box field notes and Pinecone memories below. Do not invent species or sightings.
-
-Recent Box field notes:
-${boxDigest}
-
-Recent Pinecone memories:
-${memoryDigest}
-
-Write a 2 to 4 sentence spoken briefing (about 60 to 90 words) that covers which birds were seen recently, any pattern or open question, and one thing to watch for in the yard today. Plain spoken English, warm but concise, no markdown, no bullet points.
-Return JSON: {"briefing":"..."}`);
+    const dateLabel = briefingDateLabel();
+    const prompt = briefingPrompt(highlights, boxDigest, memoryDigest, dateLabel);
     const result = await generateJSON(prompt, briefingSchema);
     const text = result.briefing.trim();
     let audioBase64: string | undefined;
@@ -239,7 +243,14 @@ Return JSON: {"briefing":"..."}`);
       text,
       audioBase64,
       mime,
-      sources: { boxNotes: notes.length, memories: memories.length },
+      date: dateLabel,
+      almanac: highlights,
+      sources: {
+        boxNotes: notes.length,
+        memories: memories.length,
+        species: summary.speciesCount,
+        sightings: summary.sightings,
+      },
     });
   } catch (error) {
     return c.json({ error: error instanceof Error ? error.message : 'Briefing failed' }, 500);
@@ -445,8 +456,6 @@ app.get('/api/yard', (c) => {
   );
   return c.json(summary);
 });
-
-const watchlistStore = new WatchlistStore();
 
 function watchlistState(scopeKey: string, user: ReturnType<typeof getSessionUser>) {
   const species = loadSpecies();

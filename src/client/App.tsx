@@ -666,7 +666,19 @@ export default function App() {
   const [guideHits, setGuideHits] = useState<BirdCandidate[]>([]);
   const [guideBusy, setGuideBusy] = useState(false);
   const [demo, setDemo] = useState<DemoInfo | null>(null);
-  const [briefing, setBriefing] = useState<{ text: string; sources?: { boxNotes: number; memories: number } } | null>(null);
+  const [briefing, setBriefing] = useState<{
+    text: string;
+    date?: string;
+    almanac?: {
+      speciesCount: number;
+      sightings: number;
+      firstSightings: Array<{ commonName: string; firstSeen: string; count: number }>;
+      repeatVisitors: Array<{ commonName: string; count: number; lastSeen: string }>;
+      watchlistTargets: string[];
+      watchlistHits: Array<{ commonName: string; date: string }>;
+    };
+    sources?: { boxNotes: number; memories: number; species?: number; sightings?: number };
+  } | null>(null);
   const [briefingBusy, setBriefingBusy] = useState(false);
   const [sweater, setSweater] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(false);
@@ -844,7 +856,7 @@ export default function App() {
       const response = await fetch('/api/briefing', { method: 'POST' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Briefing failed');
-      setBriefing({ text: data.text, sources: data.sources });
+      setBriefing({ text: data.text, date: data.date, almanac: data.almanac, sources: data.sources });
       if (data.audioBase64) {
         briefingAudio.current?.pause();
         const audio = new Audio(`data:${data.mime || 'audio/mpeg'};base64,${data.audioBase64}`);
@@ -1213,14 +1225,30 @@ export default function App() {
 
             <div className="briefing-box">
               <div>
-                <strong><Volume2 size={14} /> Yard briefing</strong>
-                <p>Deepgram reads a short update built from your Box field notes and Pinecone memories.</p>
+                <strong><Volume2 size={14} /> Daily yard briefing</strong>
+                <p>Deepgram reads today’s almanac: first sightings, repeat visitors, watchlist hits, Box notes, and Pinecone memories.</p>
               </div>
               <button onClick={playBriefing} disabled={briefingBusy}>
                 {briefingBusy ? <Loader2 className="spin" size={15} /> : <Volume2 size={15} />}
-                {briefing ? 'Replay briefing' : 'Hear yard briefing'}
+                {briefing ? 'Replay briefing' : 'Hear today’s briefing'}
               </button>
               {briefing && <p className="briefing-text">“{briefing.text}”</p>}
+              {briefing?.almanac && (
+                <div className="briefing-highlights">
+                  {briefing.date && <span className="briefing-date">{briefing.date}</span>}
+                  {briefing.almanac.firstSightings[0] && (
+                    <span><strong>First sighting</strong> {briefing.almanac.firstSightings[0].commonName} · {formatDate(briefing.almanac.firstSightings[0].firstSeen)}</span>
+                  )}
+                  {briefing.almanac.repeatVisitors[0] && (
+                    <span><strong>Repeat visitor</strong> {briefing.almanac.repeatVisitors[0].commonName} ×{briefing.almanac.repeatVisitors[0].count}</span>
+                  )}
+                  {briefing.almanac.watchlistHits[0] ? (
+                    <span className="watchlist-hit"><strong>Watchlist hit</strong> {briefing.almanac.watchlistHits[0].commonName} · {formatDate(briefing.almanac.watchlistHits[0].date)}</span>
+                  ) : briefing.almanac.watchlistTargets[0] ? (
+                    <span><strong>Watching for</strong> {briefing.almanac.watchlistTargets[0]}</span>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             {yard && yard.sightings > 0 && (
