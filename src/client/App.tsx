@@ -668,6 +668,8 @@ export default function App() {
   const [demo, setDemo] = useState<DemoInfo | null>(null);
   const [briefing, setBriefing] = useState<{
     text: string;
+    audioBase64?: string;
+    mime?: string;
     date?: string;
     almanac?: {
       speciesCount: number;
@@ -849,20 +851,28 @@ export default function App() {
     }
   };
 
-  const playBriefing = async () => {
+  const playBriefingAudio = async (data: { audioBase64?: string; mime?: string }) => {
+    if (!data.audioBase64) return;
+    briefingAudio.current?.pause();
+    const audio = new Audio(`data:${data.mime || 'audio/mpeg'};base64,${data.audioBase64}`);
+    briefingAudio.current = audio;
+    await audio.play().catch(() => null);
+  };
+
+  const playBriefing = async (refresh = false) => {
     if (briefingBusy) return;
+    if (!refresh && briefing?.audioBase64) {
+      await playBriefingAudio(briefing);
+      return;
+    }
     setBriefingBusy(true);
     try {
       const response = await fetch('/api/briefing', { method: 'POST' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Briefing failed');
-      setBriefing({ text: data.text, date: data.date, almanac: data.almanac, sources: data.sources });
-      if (data.audioBase64) {
-        briefingAudio.current?.pause();
-        const audio = new Audio(`data:${data.mime || 'audio/mpeg'};base64,${data.audioBase64}`);
-        briefingAudio.current = audio;
-        await audio.play().catch(() => null);
-      }
+      const next = { text: data.text, audioBase64: data.audioBase64, mime: data.mime, date: data.date, almanac: data.almanac, sources: data.sources };
+      setBriefing(next);
+      await playBriefingAudio(next);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'Briefing failed');
     } finally {
@@ -1116,9 +1126,10 @@ export default function App() {
             <div className="eyebrow"><Sparkles size={14} /> Fly.io Hackmas · Pinecone × Sprites</div>
             <h1>What was that bird?<br /><em>Release a flock.</em></h1>
             <p className="hero-lede">
-              Describe what you saw or heard, drop in a recording, or add a photo. Three investigators search a
-              curated North American bird guide in Pinecone, argue through a shared memory, and leave you a
-              cited field note with the dissent intact.
+              Describe what you saw or heard, drop in a recording, add a photo, or speak a voice note. Three
+              investigators search a curated North American bird guide in Pinecone, argue through a shared
+              memory, and leave you a cited field note with the dissent intact. Follow up by voice, hear the
+              flock debate, and build a yard almanac that remembers every first sighting and watchlist hit.
             </p>
 
             <div className="question-box">
@@ -1228,10 +1239,17 @@ export default function App() {
                 <strong><Volume2 size={14} /> Daily yard briefing</strong>
                 <p>Deepgram reads today’s almanac: first sightings, repeat visitors, watchlist hits, Box notes, and Pinecone memories.</p>
               </div>
-              <button onClick={playBriefing} disabled={briefingBusy}>
-                {briefingBusy ? <Loader2 className="spin" size={15} /> : <Volume2 size={15} />}
-                {briefing ? 'Replay briefing' : 'Hear today’s briefing'}
-              </button>
+              <div className="briefing-actions">
+                <button onClick={() => playBriefing(false)} disabled={briefingBusy}>
+                  {briefingBusy ? <Loader2 className="spin" size={15} /> : <Volume2 size={15} />}
+                  {briefing ? 'Replay briefing' : 'Hear today’s briefing'}
+                </button>
+                {briefing && (
+                  <button className="briefing-refresh" onClick={() => playBriefing(true)} disabled={briefingBusy} title="Generate a fresh briefing from the latest yard activity">
+                    Refresh
+                  </button>
+                )}
+              </div>
               {briefing && <p className="briefing-text">“{briefing.text}”</p>}
               {briefing?.almanac && (
                 <div className="briefing-highlights">
