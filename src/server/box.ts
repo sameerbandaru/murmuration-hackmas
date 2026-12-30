@@ -247,7 +247,11 @@ export async function recentJournalNotes(limit = 3): Promise<BoxJournalNote[]> {
   if (!BOX_GATEWAY) return [];
   if (notesCache && Date.now() - notesCache.at < 60_000) return notesCache.notes.slice(0, limit);
   try {
-    const { entries } = await listJournal(60);
+    let { entries } = await listJournal(60);
+    if (!entries.length) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      entries = (await listJournal(60)).entries;
+    }
     const notes: BoxJournalNote[] = [];
     for (const entry of entries.filter((item) => item.kind === 'note').slice(0, limit)) {
       try {

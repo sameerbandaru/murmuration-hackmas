@@ -531,6 +531,7 @@ function AnswerPanel({ run, autoSpeak = false, yard }: { run: Run; autoSpeak?: b
             {followUpRecording ? 'Stop and ask' : 'Ask by voice'}
           </button>
           <input
+            aria-label="Ask the flock a follow-up question"
             value={followUp}
             onChange={(event) => setFollowUp(event.target.value)}
             onKeyDown={(event) => event.key === 'Enter' && followUp.trim() && askFollowUp({ question: followUp.trim() })}
@@ -1074,8 +1075,14 @@ export default function App() {
       ? 'Pinecone API'
       : 'Pinecone not connected';
 
+  const liveStatus = run
+    ? `${STATUS_COPY[run.status]}${run.status === 'done' && run.answer?.identification ? `. ${run.answer.identification.commonName} identified.` : ''}${run.status === 'error' && run.error ? `. ${run.error}` : ''}`
+    : 'Ready for a field note.';
+
   return (
     <div className={`app-shell ${sweater ? 'ugly-sweater' : ''}`}>
+      <a className="skip-link" href="#main">Skip to main content</a>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{liveStatus}</div>
       <header className="topbar">
         <button className="brand" onClick={newFlight}>
           <BirdMark size={27} />
@@ -1121,7 +1128,7 @@ export default function App() {
       )}
 
       {!run ? (
-        <main className="landing">
+        <main className="landing" id="main">
           <div className="hero-copy">
             <div className="eyebrow"><Sparkles size={14} /> Fly.io Hackmas · Pinecone × Sprites</div>
             <h1>What was that bird?<br /><em>Release a flock.</em></h1>
@@ -1222,7 +1229,7 @@ export default function App() {
                   </div>
                 )}
                 <div className="watchlist-add">
-                  <select value={watchlistPick} onChange={(event) => setWatchlistPick(event.target.value)} disabled={watchlistBusy || !watchlist.available.length}>
+                  <select aria-label="Choose a species to add to the watchlist" value={watchlistPick} onChange={(event) => setWatchlistPick(event.target.value)} disabled={watchlistBusy || !watchlist.available.length}>
                     {watchlist.available.map((item) => (
                       <option key={item.key} value={item.key}>{item.name}{watchlist.keys.includes(item.key) ? ' (watching)' : ''}</option>
                     ))}
@@ -1336,7 +1343,7 @@ export default function App() {
           </div>
         </main>
       ) : (
-        <main className="workspace">
+        <main className="workspace" id="main">
           <section className="run-heading">
             <div>
               <span className={`run-status ${run.status}`}><i /> {STATUS_COPY[run.status]}</span>
@@ -1401,6 +1408,7 @@ export default function App() {
                   <div className="memory-search">
                     <Search size={16} />
                     <input
+                      aria-label="Search the flock's Pinecone memory"
                       value={memoryQuery}
                       onChange={(event) => setMemoryQuery(event.target.value)}
                       onKeyDown={(event) => event.key === 'Enter' && searchMemory()}
@@ -1444,6 +1452,7 @@ export default function App() {
                     <div className="memory-search">
                       <Search size={16} />
                       <input
+                        aria-label="Search the Pinecone bird field guide"
                         value={guideQuery}
                         onChange={(event) => setGuideQuery(event.target.value)}
                         onKeyDown={(event) => event.key === 'Enter' && searchGuide()}

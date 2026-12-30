@@ -44,6 +44,13 @@ async function main() {
   record('Deepgram configured', health.body.deepgram === true, 'voice in/out');
   record('Box configured', health.body.box === true, 'archive + journal');
 
+  const manifestResponse = await fetch(`${BASE}/manifest.webmanifest`, { signal: AbortSignal.timeout(30_000) });
+  const manifest = await manifestResponse.json().catch(() => ({}));
+  const iconResponse = await fetch(`${BASE}/favicon.svg`, { signal: AbortSignal.timeout(30_000) });
+  record('installable manifest and icon are served',
+    manifestResponse.ok && manifest.short_name === 'Murmuration' && iconResponse.ok && (manifest.icons || []).length >= 1,
+    `name=${manifest.name}, icons=${manifest.icons?.length || 0}, iconStatus=${iconResponse.status}`);
+
   const proof = await jsonFetch('/api/proof');
   record('proof endpoint', proof.ok && proof.body.ok === true, `generatedAt=${proof.body.generatedAt}`);
   record('zero raw provider keys in Sprite env', proof.body.zeroRawKeys === true, `rawKeysInEnv=${JSON.stringify(proof.body.rawKeysInEnv)}`);

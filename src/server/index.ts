@@ -259,23 +259,19 @@ app.post('/api/briefing', async (c) => {
 
 app.get('/api/box/journal', async (c) => {
   if (!boxConfigured()) return c.json({ configured: false, entries: [] });
-  const pause = () => new Promise((resolve) => setTimeout(resolve, 1200));
-  try {
-    let journal = await listJournal(24);
-    // a cold Box gateway can return an empty first listing while the upstream resolves
-    if (!journal.entries?.length) {
-      await pause();
-      journal = await listJournal(24);
-    }
-    return c.json({ configured: true, ...journal });
-  } catch {
+  let lastError: unknown;
+  // a cold Box gateway can return an empty listing for a few seconds while the upstream resolves
+  for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      await pause();
-      return c.json({ configured: true, ...(await listJournal(24)) });
+      const journal = await listJournal(24);
+      if (journal.entries?.length) return c.json({ configured: true, ...journal });
+      lastError = new Error('Box journal listing was empty');
     } catch (error) {
-      return c.json({ configured: true, error: error instanceof Error ? error.message : 'Box journal unavailable', entries: [] }, 200);
+      lastError = error;
     }
+    await new Promise((resolve) => setTimeout(resolve, 1200 * (attempt + 1)));
   }
+  return c.json({ configured: true, error: lastError instanceof Error ? lastError.message : 'Box journal unavailable', entries: [] }, 200);
 });
 
 app.post('/api/birds/ingest', async (c) => {
@@ -657,6 +653,8 @@ app.get('/api/runs/:id/events', (c) => {
 
 app.use('/assets/*', serveStatic({ root: './dist/client' }));
 app.use('/birds/*', serveStatic({ root: './dist/client' }));
+app.get('/manifest.webmanifest', serveStatic({ path: './dist/client/manifest.webmanifest' }));
+app.get('/favicon.svg', serveStatic({ path: './dist/client/favicon.svg' }));
 
 const CLIENT_INDEX = path.join(process.cwd(), 'dist/client/index.html');
 app.get('/f/:id', (c) => {
